@@ -106,14 +106,14 @@ describe('Explore Feed filters on real Postgres', () => {
     await make({
       title: 'Goa food crawl',
       destination: 'Goa',
-      interests: ['food', 'beach'],
+      interests: ['food', 'beaches'],
       startDate: '2027-04-10T00:00:00.000Z',
       endDate: '2027-04-14T00:00:00.000Z',
     });
     await make({
       title: 'Kerala backwaters',
       destination: 'Alleppey',
-      interests: ['beach'],
+      interests: ['beaches'],
       startDate: '2027-05-01T00:00:00.000Z',
       endDate: '2027-05-05T00:00:00.000Z',
     });

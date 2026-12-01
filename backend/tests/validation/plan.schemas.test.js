@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { INTERESTS } from '../../src/domain/interests.js';
 import {
   createPlanSchema,
   exploreQuerySchema,
@@ -21,10 +22,18 @@ describe('createPlanSchema', () => {
     expect(parsed.startDate).toBeInstanceOf(Date);
   });
 
-  it('lowercases_and_trims_interests', () => {
-    const parsed = createPlanSchema.parse({ ...valid, interests: [' Trekking ', 'FOOD'] });
+  it('accepts_interests_from_the_fixed_list', () => {
+    const parsed = createPlanSchema.parse({ ...valid, interests: ['trekking', 'food'] });
 
     expect(parsed.interests).toEqual(['trekking', 'food']);
+  });
+
+  it.each([
+    ['free text', ['treking']],
+    ['wrong case', ['Trekking']],
+    ['too many', INTERESTS.slice(0, 6)],
+  ])('rejects_interests_that_are_%s', (_label, interests) => {
+    expect(() => createPlanSchema.parse({ ...valid, interests })).toThrow();
   });
 
   it.each([

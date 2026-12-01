@@ -89,8 +89,20 @@ export function createWorld({ now = BEFORE_START } = {}) {
       },
     },
     plans: {
-      async findById(id) {
-        return withExtras(db.plans.find((p) => p.id === id)) ?? null;
+      async findById(id, { includeHidden = false } = {}) {
+        const plan = db.plans.find((p) => p.id === id);
+        return plan && (includeHidden || !plan.hidden) ? withExtras(plan) : null;
+      },
+      async setHidden(id, hidden) {
+        db.plans.find((p) => p.id === id).hidden = hidden;
+      },
+      async forUser(userId) {
+        const visible = db.plans.filter((p) => !p.hidden).map(withExtras);
+        const joinedIds = db.companions.filter((c) => c.userId === userId).map((c) => c.planId);
+        return {
+          hosted: visible.filter((p) => p.hostId === userId),
+          joined: visible.filter((p) => joinedIds.includes(p.id)),
+        };
       },
       async findByIdForUpdate(id) {
         return repos.plans.findById(id);
@@ -114,7 +126,7 @@ export function createWorld({ now = BEFORE_START } = {}) {
         db.plans = db.plans.filter((p) => p.id !== id);
       },
       async search(filters, { page, pageSize }) {
-        const items = db.plans.map(withExtras);
+        const items = db.plans.filter((p) => filters.includeHidden || !p.hidden).map(withExtras);
         return { items: items.slice((page - 1) * pageSize, page * pageSize), total: items.length };
       },
       async closeStartedBy(at) {

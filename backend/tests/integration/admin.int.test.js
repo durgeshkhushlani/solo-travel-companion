@@ -115,3 +115,54 @@ describe('Admin Panel over HTTP', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('Admin Hide and Restore over HTTP', () => {
+  async function adminAndPlan() {
+    const { app } = startApp();
+    const admin = await loginAsAdmin(app);
+    const ravi = await signUp(app, 'Ravi');
+    const asha = await signUp(app, 'Asha');
+    const { body } = await ravi.post('/api/plans', planInput());
+    const hideOrRestore = async (action) => {
+      // loginAsAdmin has no post helper, and adding one would shift the lines documented in TESTING.md.
+      const agent = request.agent(app);
+      const login = await agent
+        .post('/api/auth/login')
+        .send({ email: 'root@example.com', password: 'longenough1' });
+      const csrf = login.headers['set-cookie']
+        .find((c) => c.startsWith('stc_csrf='))
+        .split(';')[0]
+        .split('=')[1];
+      return agent.post(`/api/admin/plans/${body.plan.id}/${action}`).set('x-csrf-token', csrf);
+    };
+    return { admin, ravi, asha, planId: body.plan.id, hideOrRestore };
+  }
+
+  it('makes_a_hidden_plan_vanish_for_everyone_and_brings_it_back_on_restore', async () => {
+    const { admin, ravi, asha, planId, hideOrRestore } = await adminAndPlan();
+
+    const hidden = await hideOrRestore('hide');
+    const feed = await asha.get('/api/plans');
+    const direct = await asha.get(`/api/plans/${planId}`);
+    const hostView = await ravi.get(`/api/plans/${planId}`);
+    const forAdmin = await admin.get('/api/admin/plans');
+    const restored = await hideOrRestore('restore');
+    const after = await asha.get(`/api/plans/${planId}`);
+
+    expect(hidden.status).toBe(204);
+    expect(feed.body.items).toEqual([]);
+    expect([direct.status, hostView.status]).toEqual([404, 404]);
+    expect(forAdmin.body.items[0]).toMatchObject({ id: planId, hidden: true });
+    expect(restored.status).toBe(204);
+    expect(after.status).toBe(200);
+  });
+
+  it('keeps_a_hidden_plans_data_and_refuses_hiding_for_ordinary_users', async () => {
+    const { asha, planId, hideOrRestore } = await adminAndPlan();
+
+    await hideOrRestore('hide');
+
+    expect(await prisma.travelPlan.count()).toBe(1);
+    expect((await asha.post(`/api/admin/plans/${planId}/hide`, {})).status).toBe(403);
+  });
+});

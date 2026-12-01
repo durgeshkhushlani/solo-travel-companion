@@ -39,6 +39,7 @@ export function toPlanDto(plan, now) {
     status: statusFor(plan, plan.acceptedCount, now),
     itinerary: plan.itinerary,
     host: toSummary(plan.host),
+    hidden: plan.hidden ?? false,
     createdAt: plan.createdAt,
   };
 }

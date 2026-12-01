@@ -73,6 +73,8 @@ model TravelPlan {
   interests     String[]
   maxCompanions Int?
   status        PlanStatus                   @default(OPEN)
+  /// Admin Hide: a hidden plan is treated as absent everywhere until an Admin restores it.
+  hidden        Boolean                      @default(false)
   itinerary     Json                         @default("[]") // [{ day, title, activities[] }]
   embedding     Unsupported("vector(1536)")?
   createdAt     DateTime                     @default(now())

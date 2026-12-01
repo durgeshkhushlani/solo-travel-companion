@@ -33,6 +33,22 @@ export function adminRoutes({ admin }) {
     '/plans',
     wrap(async (req, res) => res.json({ items: await admin.plans() })),
   );
+  router.post(
+    '/plans/:id/hide',
+    idParam,
+    wrap(async (req, res) => {
+      await admin.setHidden(req.params.id, true);
+      res.status(204).end();
+    }),
+  );
+  router.post(
+    '/plans/:id/restore',
+    idParam,
+    wrap(async (req, res) => {
+      await admin.setHidden(req.params.id, false);
+      res.status(204).end();
+    }),
+  );
   router.delete(
     '/plans/:id',
     idParam,

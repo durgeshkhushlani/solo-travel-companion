@@ -25,7 +25,7 @@ export function buildApi({
   if (sessionGuard) api.use(sessionGuard);
   api.use(csrfProtection);
   api.use('/auth', authRoutes(auth));
-  api.use('/users', userRoutes({ users }));
+  api.use('/users', userRoutes({ users, plans }));
   api.use('/plans', planRoutes({ plans, requests }));
   api.use('/requests', requestRoutes({ requests }));
   api.use('/friends', friendRoutes({ friends }));

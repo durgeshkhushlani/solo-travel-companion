@@ -30,6 +30,16 @@ export function createPlanService({ repos, uow, clock }) {
       return toPlanDto(await mustFind(repos.plans, id), clock.now());
     },
 
+    // Profile page: the plans this User hosts and has joined.
+    async forUser(userId) {
+      const now = clock.now();
+      const { hosted, joined } = await repos.plans.forUser(userId);
+      return {
+        hosted: hosted.map((p) => toPlanDto(p, now)),
+        joined: joined.map((p) => toPlanDto(p, now)),
+      };
+    },
+
     async explore(filters) {
       const now = clock.now();
       const { items, total } = await repos.plans.search(

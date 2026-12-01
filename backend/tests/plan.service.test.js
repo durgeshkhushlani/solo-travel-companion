@@ -171,3 +171,19 @@ describe('explore', () => {
     expect(page.items).toHaveLength(1);
   });
 });
+
+describe('forUser', () => {
+  it('lists_hosted_and_joined_plans_and_leaves_out_hidden_ones', async () => {
+    const { world, service } = setup();
+    const hosted = world.addPlan({ id: 'hosted', hostId: 'asha-1' });
+    const joined = world.addPlan({ id: 'joined', hostId: 'host-1' });
+    const hidden = world.addPlan({ id: 'secret-plan', hostId: 'asha-1', hidden: true });
+    world.addCompanion(joined.id, 'asha-1');
+
+    const trips = await service.forUser('asha-1');
+
+    expect(trips.hosted.map((p) => p.id)).toEqual([hosted.id]);
+    expect(trips.joined.map((p) => p.id)).toEqual([joined.id]);
+    expect(JSON.stringify(trips)).not.toContain(hidden.id);
+  });
+});

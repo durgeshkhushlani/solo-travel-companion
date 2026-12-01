@@ -90,3 +90,44 @@ describe('Admin service', () => {
     expect(await service.plans()).toHaveLength(2);
   });
 });
+
+describe('Admin service: hide and restore', () => {
+  it('hides_a_plan_from_everyone_and_restores_it_with_its_data', async () => {
+    const { world, service } = setup();
+    const plan = world.addPlan();
+
+    await service.setHidden(plan.id, true);
+    const whileHidden = await world.repos.plans.findById(plan.id);
+    await service.setHidden(plan.id, false);
+    const afterRestore = await world.repos.plans.findById(plan.id);
+
+    expect(whileHidden).toBeNull();
+    expect(afterRestore).toMatchObject({ id: plan.id, title: plan.title });
+  });
+
+  it('still_lists_a_hidden_plan_for_the_admin_flagged_as_hidden', async () => {
+    const { world, service } = setup();
+    const plan = world.addPlan();
+    await service.setHidden(plan.id, true);
+
+    const [listed] = await service.plans();
+
+    expect(listed).toMatchObject({ id: plan.id, hidden: true });
+  });
+
+  it('lets_the_admin_delete_a_hidden_plan_permanently', async () => {
+    const { world, service } = setup();
+    const plan = world.addPlan();
+    await service.setHidden(plan.id, true);
+
+    await service.removePlan(plan.id);
+
+    expect(await service.plans()).toEqual([]);
+  });
+
+  it('reports_an_unknown_plan_as_not_found', async () => {
+    const { service } = setup();
+
+    await expect(service.setHidden('nope', true)).rejects.toMatchObject({ status: 404 });
+  });
+});

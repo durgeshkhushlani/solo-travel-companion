@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { itinerarySchema } from './itinerary.schema.js';
+import { INTERESTS, MAX_INTERESTS } from '../domain/interests.js';
 
-const interest = z.string().trim().toLowerCase().min(1).max(30);
+const interest = z.enum(INTERESTS);
 
 // Date ordering is checked by the domain (assertDatesOrdered), so the rule lives in one place.
 const planFields = z.object({
@@ -11,7 +12,7 @@ const planFields = z.object({
   coverUrl: z.string().url().max(500).optional(),
   startDate: z.coerce.date(),
   endDate: z.coerce.date(),
-  interests: z.array(interest).max(10).default([]),
+  interests: z.array(interest).max(MAX_INTERESTS).default([]),
   maxCompanions: z.number().int().min(1).max(50).nullable().optional(),
   itinerary: itinerarySchema.default([]),
 });

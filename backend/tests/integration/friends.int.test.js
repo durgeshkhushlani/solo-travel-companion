@@ -69,13 +69,13 @@ describe('Profiles', () => {
 
     const res = await asha.patch('/api/users/me', {
       bio: 'Solo trekker',
-      interests: ['Trekking'],
+      interests: ['trekking', 'food'],
       role: 'ADMIN',
     });
 
     expect(res.body.user).toMatchObject({
       bio: 'Solo trekker',
-      interests: ['trekking'],
+      interests: ['trekking', 'food'],
       role: 'USER',
     });
   });
