@@ -124,18 +124,21 @@ export function createAiService({ repos, llm, embedder, clock }) {
     async assistant(userId, messages) {
       const now = clock.now();
       const plans = {
-        search: async ({ destination, interest, from, to }) =>
-          searchPlans(
-            {
-              q: destination,
-              interest: interest ? [interest.toLowerCase()] : [],
-              from,
-              to,
-              hideEnded: true,
-              openOnly: false,
-            },
+        search: async ({ destination, interest, from, to }) => {
+          const dates = { from, to, hideEnded: true, openOnly: false };
+          const strict = await searchPlans(
+            { ...dates, q: destination, interest: interest ? [interest.toLowerCase()] : [] },
             now,
-          ),
+          );
+          if (strict.length) return strict;
+          // The model words things loosely ("trek" for the tag "trekking"), and tags must match
+          // exactly. So retry each word as plain text over title, destination and description.
+          for (const word of [interest, destination].filter(Boolean)) {
+            const found = await searchPlans({ ...dates, q: word, interest: [] }, now);
+            if (found.length) return found;
+          }
+          return [];
+        },
         findById: (id) => repos.plans.findById(id),
       };
       const tools = buildAssistantTools({ plans, now, viewerId: userId });

@@ -108,6 +108,32 @@ describe('generate: response parsing', () => {
     expect(answer).toEqual({ text: '', toolCalls: [{ name: 'x', args: { a: 1 } }] });
   });
 
+  it('keeps_the_thought_signature_of_a_function_call_and_sends_it_back_with_the_call', async () => {
+    const body = {
+      candidates: [
+        {
+          content: {
+            parts: [{ functionCall: { name: 'x', args: {} }, thoughtSignature: 'sig-1' }],
+          },
+        },
+      ],
+    };
+    const first = stubFetch(200, body);
+    const { toolCalls } = await clientWith(first.fetchFn).generate(request);
+    const second = stubFetch(200, textAnswer('done'));
+
+    await clientWith(second.fetchFn).generate({
+      ...request,
+      messages: [{ role: 'tool', ...toolCalls[0], result: { ok: true } }],
+    });
+
+    expect(toolCalls[0].thoughtSignature).toBe('sig-1');
+    expect(second.calls[0].body.contents[0].parts[0]).toEqual({
+      functionCall: { name: 'x', args: {} },
+      thoughtSignature: 'sig-1',
+    });
+  });
+
   it.each([
     ['no candidates', {}],
     ['a candidate without parts', { candidates: [{ content: {} }] }],

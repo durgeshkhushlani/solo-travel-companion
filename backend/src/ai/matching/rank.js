@@ -13,7 +13,7 @@ function bestOverlap(range, trips = []) {
     .reduce((best, next) => (next.ratio > best.ratio ? next : best));
 }
 
-function rankedEntry(item, { similarity, interestsA, interestsB, tripRange, trips }) {
+function rankedEntry(item, { similarity, interestsA, interestsB, tripRange, trips, audience }) {
   const shared = sharedInterests(interestsA, interestsB);
   const overlap = bestOverlap(tripRange, trips);
   return {
@@ -27,6 +27,8 @@ function rankedEntry(item, { similarity, interestsA, interestsB, tripRange, trip
       similarity,
       sharedInterests: shared,
       overlapDays: overlap ? overlap.days : 0,
+      audience,
+      seed: item.id,
     }),
   };
 }
@@ -45,6 +47,7 @@ export function rankPlansForUser({ user, userEmbedding, plans, planEmbeddings, n
         interestsB: plan.interests ?? [],
         tripRange: plan,
         trips: userTrips,
+        audience: 'plan',
       }),
     )
     .sort(byScoreThenId);
@@ -68,6 +71,7 @@ export function rankUsersForPlan({
         interestsB: user.interests ?? [],
         tripRange: plan,
         trips: userTrips.get(user.id),
+        audience: 'user',
       }),
     )
     .sort(byScoreThenId);

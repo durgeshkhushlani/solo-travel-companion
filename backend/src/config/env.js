@@ -10,8 +10,8 @@ export const env = {
   cookieSecure: process.env.COOKIE_SECURE === 'true',
   // Gemini. Model names are configuration, not code, so they can follow Google's releases.
   geminiApiKey: process.env.GEMINI_API_KEY,
-  geminiModel: process.env.GEMINI_MODEL ?? 'gemini-2.5-flash',
-  geminiEmbeddingModel: process.env.GEMINI_EMBEDDING_MODEL ?? 'gemini-embedding-001',
+  geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+  geminiEmbeddingModel: process.env.GEMINI_EMBEDDING_MODEL || 'gemini-embedding-001',
 };
 
 assertProductionConfig({
