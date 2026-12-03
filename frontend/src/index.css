@@ -1,3 +1,43 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  body {
+    @apply font-sans text-slate-900;
+    background:
+      url('/doodles.svg') repeat,
+      linear-gradient(160deg, #f5f3ff 0%, #fdf2f8 50%, #fff7ed 100%) fixed;
+  }
+  h1, h2, h3 { @apply font-display tracking-tight; }
+  input:not([type='checkbox']), textarea, select {
+    @apply rounded-xl bg-white outline-none transition focus:ring-2 focus:ring-fuchsia-400;
+  }
+  button { @apply transition; }
+  button:not(:disabled):hover { filter: brightness(0.95); }
+}
+
+@layer components {
+  /* Sticker-style card: soft border and a hard offset shadow. */
+  .panel { @apply rounded-3xl border-2 border-violet-200 bg-white shadow-[5px_5px_0_0_rgba(124,58,237,0.18)]; }
+  .nav-link { @apply rounded-full px-4 py-2 text-sm font-semibold text-white/90 hover:bg-white/20 hover:text-white; }
+  .nav-link.active { @apply bg-white text-violet-800 shadow; }
+  .nav-cta { @apply rounded-full bg-lime-300 px-5 py-2 text-sm font-bold text-slate-900 shadow hover:bg-lime-200; }
+}
+
+@keyframes float { 50% { transform: translateY(-12px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(20px); } }
+@keyframes drift { to { background-position: 360px 360px, 0 0; } }
+@keyframes wander { to { offset-distance: 100%; } }
+
+/* Motion only for people who have not asked their system to reduce it. */
+@media (prefers-reduced-motion: no-preference) {
+  body { animation: drift 60s linear infinite; }
+  .float { display: inline-block; animation: float 3s ease-in-out infinite; }
+  .rise { animation: rise 0.7s ease-out backwards; }
+  .wander {
+    display: block;
+    offset-rotate: auto 45deg; /* the emoji already points 45 degrees up */
+    animation: wander 28s linear infinite;
+  }
+}

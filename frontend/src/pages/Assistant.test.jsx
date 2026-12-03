@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import Assistant from './Assistant.jsx';
 import * as aiApi from '../api/ai.js';
-import { renderAt } from '../test/render.jsx';
+import { AuthContext } from '../context/AuthContext.jsx';
+import { renderAt, alice } from '../test/render.jsx';
 
 vi.mock('../api/ai.js');
 
@@ -48,5 +50,31 @@ describe('Assistant page', () => {
     await ask('hello');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/not available/i);
+  });
+});
+
+describe('Assistant page: from Explore and formatting', () => {
+  beforeEach(() => vi.resetAllMocks());
+
+  it('shows_a_friendly_note_when_the_person_came_from_explore', () => {
+    render(
+      <AuthContext.Provider value={{ user: alice, loading: false }}>
+        <MemoryRouter initialEntries={[{ pathname: '/assistant', state: { fromExplore: true } }]}>
+          <Assistant />
+        </MemoryRouter>
+      </AuthContext.Provider>
+    );
+
+    expect(screen.getByText(/Couldn't find the right trip/)).toBeInTheDocument();
+  });
+
+  it('shows_the_assistants_bold_and_bullets_without_raw_stars', async () => {
+    aiApi.askAssistant.mockResolvedValue({ reply: 'One trek:\n* **Title:** Kedarkantha', steps: 2 });
+    renderAt(<Assistant />);
+
+    await ask('trek?');
+
+    expect(await screen.findByText('Title:')).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent('**');
   });
 });

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="360" viewBox="0 0 360 360" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.1">
+  <!-- paper plane and trail -->
+  <path d="M30 45l52-20-20 50-9-21zM53 54l29-29"/>
+  <path d="M28 62c-14 12-12 30 6 34" stroke-dasharray="3 8"/>
+  <!-- mountains and sun -->
+  <path d="M140 80l28-42 18 25 10-13 24 30zM159 52l9 7 8-7"/>
+  <circle cx="212" cy="34" r="9"/>
+  <!-- map pin -->
+  <path d="M300 90c-12-15-18-24-18-33a18 18 0 0 1 36 0c0 9-6 18-18 33z"/>
+  <circle cx="300" cy="57" r="6"/>
+  <!-- suitcase -->
+  <rect x="35" y="150" width="54" height="40" rx="6"/>
+  <path d="M51 150v-9h22v9M48 150v40M76 150v40"/>
+  <!-- compass -->
+  <circle cx="180" cy="170" r="27"/>
+  <path d="M192 158l-8 18-16 8 8-18zM180 143v6M180 191v6M153 170h6M201 170h6"/>
+  <!-- camera -->
+  <path d="M270 155h14l6-9h22l6 9h12v36h-60z"/>
+  <circle cx="301" cy="172" r="11"/>
+  <!-- tent -->
+  <path d="M30 305l32-48 32 48zM62 257v-8M52 305l10-22 10 22"/>
+  <!-- palm tree -->
+  <path d="M178 315c2-22 0-36-6-50M172 265c-12-10-26-8-32 4M172 265c-4-14-18-20-30-13M172 265c8-14 24-16 34-4M172 265c14-4 26 4 28 17M155 315h48"/>
+  <!-- hot air balloon -->
+  <path d="M296 296c-16-12-24-23-24-37a24 24 0 0 1 48 0c0 14-8 25-24 37zM296 296c-7-14-10-25-10-37s4-22 10-24c6 2 10 12 10 24s-3 23-10 37M290 296l2 12M302 296l-2 12"/>
+  <rect x="289" y="308" width="14" height="10"/>
+  <!-- dotted routes -->
+  <path d="M95 215c30 25 70-5 110 12s60 10 90-8" stroke-dasharray="2 9"/>
+  <path d="M238 100c20 14 4 32 22 46" stroke-dasharray="2 9"/>
+</svg>

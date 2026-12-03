@@ -4,6 +4,8 @@ import { getHistory, listConversations, markRead } from '../api/messages.js';
 import { errorMessage } from '../api/errors.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useSocket } from '../hooks/useSocket.js';
+import { useNotifications } from '../context/NotificationContext.jsx';
+import { formatMessageTime } from '../utils/format.js';
 import MessageList from '../components/MessageList.jsx';
 import SendBox from '../components/SendBox.jsx';
 import { ErrorText } from '../components/FormField.jsx';
@@ -13,6 +15,7 @@ const addOnce = (list, message) => (list.some((m) => m.id === message.id) ? list
 export default function Chat() {
   const { user } = useAuth();
   const socket = useSocket();
+  const { refreshUnread } = useNotifications();
   const [params] = useSearchParams();
   const [conversations, setConversations] = useState([]);
   const [activeId, setActiveId] = useState(params.get('with'));
@@ -29,11 +32,12 @@ export default function Chat() {
       const history = await getHistory(friendId);
       setMessages(history.items);
       await markRead(friendId);
+      refreshUnread();
       setConversations((cs) => cs.map((c) => (c.user.id === friendId ? { ...c, unread: 0 } : c)));
     } catch (e) {
       setError(errorMessage(e));
     }
-  }, []);
+  }, [refreshUnread]);
 
   useEffect(() => {
     if (activeId) open(activeId);
@@ -49,6 +53,7 @@ export default function Chat() {
         setMessages((list) => addOnce(list, m));
         if (fromThem) markRead(friendId).catch(() => {});
       }
+      refreshUnread();
       setConversations((cs) =>
         cs.map((c) =>
           c.user.id === friendId
@@ -59,7 +64,7 @@ export default function Chat() {
     };
     socket.on('private:message', onMessage);
     return () => socket.off('private:message', onMessage);
-  }, [socket, activeId, user.id]);
+  }, [socket, activeId, user.id, refreshUnread]);
 
   function send(body) {
     setError('');
@@ -72,7 +77,7 @@ export default function Chat() {
   return (
     <main className="mx-auto flex h-[80vh] max-w-4xl gap-4 p-6">
       <aside className="w-64 shrink-0 overflow-y-auto rounded bg-white shadow">
-        <h1 className="p-3 text-lg font-semibold">Private Chat</h1>
+        <h1 className="p-3 text-lg font-semibold">Chat</h1>
         {conversations.length === 0 && <p className="p-3 text-sm text-slate-500">Add a Friend to start chatting.</p>}
         <ul>
           {conversations.map((c) => (
@@ -94,15 +99,15 @@ export default function Chat() {
           ))}
         </ul>
       </aside>
-      <section className="flex flex-1 flex-col rounded bg-slate-100 shadow">
+      <section className="flex flex-1 flex-col panel bg-violet-50">
         <ErrorText>{error}</ErrorText>
         {activeId ? (
           <>
-            <MessageList messages={messages} mine={(m) => m.senderId === user.id} text={(m) => m.body} />
+            <MessageList messages={messages} mine={(m) => m.senderId === user.id} text={(m) => m.body} time={(m) => formatMessageTime(m.createdAt)} />
             <SendBox onSend={send} disabled={!socket} />
           </>
         ) : (
-          <p className="p-6 text-slate-500">Choose a Friend to start a Private Chat.</p>
+          <p className="p-6 text-slate-500">Choose a Friend to start a Chat.</p>
         )}
       </section>
     </main>

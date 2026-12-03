@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { errorMessage } from '../api/errors.js';
 import FormField, { ErrorText } from '../components/FormField.jsx';
@@ -15,6 +15,7 @@ export function validateRegistration({ name, email, password }) {
 export default function Register() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const backTo = useLocation().state?.from?.pathname ?? '/explore';
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [error, setError] = useState('');
 
@@ -27,20 +28,20 @@ export default function Register() {
     setError('');
     try {
       await register(form);
-      navigate('/explore');
+      navigate(backTo, { replace: true });
     } catch (err) {
       setError(errorMessage(err));
     }
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mx-auto mt-10 max-w-sm space-y-4 p-6">
+    <form onSubmit={submit} noValidate className="panel mx-auto mt-10 max-w-sm space-y-4 p-8">
       <h1 className="text-2xl font-semibold">Create an account</h1>
       <ErrorText>{error}</ErrorText>
       <FormField label="Name" id="name" name="name" value={form.name} onChange={update} />
       <FormField label="Email" id="email" name="email" type="email" value={form.email} onChange={update} />
       <FormField label="Password" id="password" name="password" type="password" value={form.password} onChange={update} />
-      <button type="submit" className="w-full rounded bg-teal-700 py-2 text-white">Register</button>
+      <button type="submit" className="w-full rounded-lg bg-teal-700 py-2 text-white">Register</button>
       <p className="text-sm">
         Already registered? <Link to="/login" className="text-teal-700 underline">Log in</Link>
       </p>

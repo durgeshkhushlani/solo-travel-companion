@@ -4,15 +4,20 @@ import { createPlan, getPlan, updatePlan } from '../../api/plans.js';
 import { generateItinerary } from '../../api/ai.js';
 import { errorMessage } from '../../api/errors.js';
 import { toDateInput } from '../../utils/format.js';
+import { useAuth } from '../../context/AuthContext.jsx';
+import { INTERESTS } from '../../utils/interests.js';
 import FormField, { ErrorText } from '../../components/FormField.jsx';
+import TagPicker from '../../components/TagPicker.jsx';
+import MyTrips from '../../components/MyTrips.jsx';
 import ItineraryEditor, { renumber } from '../../components/ItineraryEditor.jsx';
 
 const EMPTY = {
   title: '', destination: '', description: '', coverUrl: '',
-  startDate: '', endDate: '', interests: '', maxCompanions: '',
+  startDate: '', endDate: '', interests: [], maxCompanions: '',
 };
 
-const splitList = (text) => text.split(',').map((s) => s.trim()).filter(Boolean);
+// Old plans may carry free-text interests; only tags from the fixed list can be kept and saved.
+const knownTags = (tags) => tags.filter((t) => INTERESTS.some((i) => i.value === t));
 
 export function validatePlan(form) {
   if (!form.title.trim()) return 'Title is required.';
@@ -33,7 +38,7 @@ function toBody(form, days) {
     coverUrl: form.coverUrl || undefined,
     startDate: form.startDate,
     endDate: form.endDate,
-    interests: splitList(form.interests),
+    interests: form.interests,
     maxCompanions: form.maxCompanions === '' ? null : Number(form.maxCompanions),
     itinerary: renumber(days.map((d) => ({ ...d, activities: d.activities.filter((a) => a.trim()) }))),
   };
@@ -42,6 +47,7 @@ function toBody(form, days) {
 export default function PlanForm() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [form, setForm] = useState(EMPTY);
   const [days, setDays] = useState([]);
   const [error, setError] = useState('');
@@ -55,7 +61,7 @@ export default function PlanForm() {
         setForm({
           title: plan.title, destination: plan.destination, description: plan.description ?? '',
           coverUrl: plan.coverUrl ?? '', startDate: toDateInput(plan.startDate),
-          endDate: toDateInput(plan.endDate), interests: plan.interests.join(', '),
+          endDate: toDateInput(plan.endDate), interests: knownTags(plan.interests),
           maxCompanions: plan.maxCompanions ?? '',
         });
         setDays(plan.itinerary);
@@ -77,7 +83,7 @@ export default function PlanForm() {
         destination: form.destination.trim(),
         startDate: form.startDate,
         endDate: form.endDate,
-        interests: splitList(form.interests),
+        interests: form.interests,
       });
       setDays(renumber(data.itinerary));
       setNotice('Itinerary generated. Review and edit it before saving.');
@@ -108,7 +114,8 @@ export default function PlanForm() {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mx-auto max-w-2xl space-y-4 p-6">
+    <div className="mx-auto max-w-2xl p-6">
+    <form onSubmit={submit} noValidate className="panel space-y-4 p-6">
       <h1 className="text-2xl font-semibold">{id ? 'Edit Travel Plan' : 'Create Travel Plan'}</h1>
       <ErrorText>{error}</ErrorText>
       <FormField label="Title" id="title" name="title" value={form.title} onChange={change} />
@@ -119,18 +126,20 @@ export default function PlanForm() {
         <FormField label="Start date" id="startDate" name="startDate" type="date" value={form.startDate} onChange={change} />
         <FormField label="End date" id="endDate" name="endDate" type="date" value={form.endDate} onChange={change} />
       </div>
-      <FormField label="Interests" id="interests" name="interests" placeholder="food, trekking" value={form.interests} onChange={change} />
+      <TagPicker value={form.interests} onChange={(interests) => setForm({ ...form, interests })} />
       <FormField label="Max Companions" id="maxCompanions" name="maxCompanions" type="number" min="1" placeholder="Leave empty for no limit" value={form.maxCompanions} onChange={change} />
       <ItineraryEditor days={days} onChange={setDays} />
-      <button type="button" onClick={generate} disabled={generating} className="rounded border border-teal-700 px-3 py-2 text-teal-700 disabled:opacity-50">
+      <button type="button" onClick={generate} disabled={generating} className="rounded-lg border border-teal-700 px-3 py-2 text-teal-700 disabled:opacity-50">
         {generating ? 'Generating...' : 'Generate itinerary'}
       </button>
       {notice && <p role="status" className="text-sm text-slate-700">{notice}</p>}
       <div>
-        <button type="submit" className="rounded bg-teal-700 px-4 py-2 text-white">
+        <button type="submit" className="rounded-lg bg-teal-700 px-4 py-2 text-white">
           {id ? 'Save changes' : 'Create Travel Plan'}
         </button>
       </div>
     </form>
+    {!id && user && <MyTrips userId={user.id} />}
+    </div>
   );
 }

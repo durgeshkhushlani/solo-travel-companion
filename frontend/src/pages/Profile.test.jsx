@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Profile from './Profile.jsx';
 import * as usersApi from '../api/users.js';
 import * as friendsApi from '../api/friends.js';
 import { renderAt, alice } from '../test/render.jsx';
+import { makePlan } from '../test/fixtures.js';
 
 vi.mock('../api/users.js');
 vi.mock('../api/friends.js');
@@ -18,6 +19,7 @@ const show = (profile) => {
 describe('Profile page', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    usersApi.getUserTrips.mockResolvedValue({ hosted: [], joined: [] });
     friendsApi.listFriends.mockResolvedValue({ items: [] });
     friendsApi.listBlocks.mockResolvedValue({ items: [] });
   });
@@ -45,6 +47,8 @@ describe('Profile page', () => {
     show(bo);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Block' }));
+    expect(friendsApi.blockUser).not.toHaveBeenCalled();
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Block' }));
 
     expect(friendsApi.blockUser).toHaveBeenCalledWith('u2');
     expect(await screen.findByRole('button', { name: 'Unblock' })).toBeInTheDocument();
@@ -57,16 +61,34 @@ describe('Profile page', () => {
     expect(screen.queryByRole('button', { name: 'Add Friend' })).not.toBeInTheDocument();
   });
 
-  it('lets_the_user_edit_their_own_profile_and_saves_with_split_interests', async () => {
-    usersApi.updateMe.mockResolvedValue({ user: { ...alice, name: 'Alice B', interests: ['food', 'art'] } });
+  it('shows_the_trips_the_user_hosts_and_has_joined', async () => {
+    usersApi.getUserTrips.mockResolvedValue({
+      hosted: [makePlan({ id: 'p1', title: 'Spiti Loop' })],
+      joined: [makePlan({ id: 'p2', title: 'Goa Weekend' })],
+    });
+    show(bo);
+
+    expect(await screen.findByRole('link', { name: 'Spiti Loop' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Goa Weekend' })).toBeInTheDocument();
+  });
+
+  it('shows_interests_as_tags_and_an_avatar_with_the_initials', async () => {
+    show(bo);
+
+    expect(await screen.findByRole('img', { name: "Bo's avatar" })).toHaveTextContent('B');
+    expect(screen.getByRole('list', { name: 'Interests' })).toHaveTextContent('Trekking');
+  });
+
+  it('lets_the_user_edit_their_own_profile_and_saves_picked_tags', async () => {
+    usersApi.updateMe.mockResolvedValue({ user: { ...alice, name: 'Alice B', interests: ['food', 'culture'] } });
     show({ ...alice, bio: '', travelStyle: null, photoUrl: null });
 
     await userEvent.click(await screen.findByRole('button', { name: 'Edit profile' }));
-    const interests = screen.getByLabelText('Interests');
-    await userEvent.type(interests, 'food, art');
+    await userEvent.click(screen.getByRole('button', { name: /Food/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Culture/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Save profile' }));
 
-    expect(usersApi.updateMe).toHaveBeenCalledWith(expect.objectContaining({ interests: ['food', 'art'] }));
+    expect(usersApi.updateMe).toHaveBeenCalledWith(expect.objectContaining({ interests: ['food', 'culture'] }));
     expect(await screen.findByRole('heading', { name: 'Alice B' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add Friend' })).not.toBeInTheDocument();
   });
