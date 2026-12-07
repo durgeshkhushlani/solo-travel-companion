@@ -1,7 +1,7 @@
 {
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://YOUR-BACKEND.onrender.com/api/:path*" },
-    { "source": "/socket.io/:path*", "destination": "https://YOUR-BACKEND.onrender.com/socket.io/:path*" },
+    { "source": "/api/:path*", "destination": "https://stc-backend-os53.onrender.com/api/:path*" },
+    { "source": "/socket.io/:path*", "destination": "https://stc-backend-os53.onrender.com/socket.io/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
