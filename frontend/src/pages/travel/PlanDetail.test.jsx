@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import PlanDetail from './PlanDetail.jsx';
 import * as plansApi from '../../api/plans.js';
@@ -11,6 +11,9 @@ import { makePlan, makeRequest } from '../../test/fixtures.js';
 vi.mock('../../api/plans.js');
 vi.mock('../../api/requests.js');
 vi.mock('../../api/ai.js');
+
+// Risky actions ask first; this clicks a button inside the question that appears.
+const answer = (name) => userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name }));
 
 const hostUser = { id: 'h1', name: 'Hana', role: 'USER' };
 const show = (user = alice) => renderAt(<PlanDetail />, { path: '/plans/:id', route: '/plans/p1', user });
@@ -61,8 +64,27 @@ describe('PlanDetail button states', () => {
     show();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Leave Trip' }));
+    expect(plansApi.leaveTrip).not.toHaveBeenCalled();
+    await answer('Leave trip');
 
-    expect(plansApi.leaveTrip).toHaveBeenCalledWith('p1');
+    await waitFor(() => expect(plansApi.leaveTrip).toHaveBeenCalledWith('p1'));
+  });
+
+  it('stays_on_the_trip_when_the_companion_backs_out_of_leaving', async () => {
+    givenPlan(makePlan(), { companions: [{ id: 'u1', name: 'Alice' }] });
+    show();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Leave Trip' }));
+    await answer('Cancel');
+
+    expect(plansApi.leaveTrip).not.toHaveBeenCalled();
+  });
+
+  it('shows_the_trips_tags', async () => {
+    givenPlan(makePlan({ interests: ['trekking', 'food'] }));
+    show();
+
+    expect(await screen.findByRole('list', { name: 'Interests' })).toHaveTextContent(/Trekking.*Food/);
   });
 
   it('shows_plan_is_full_and_no_join_button_on_a_full_plan', async () => {
@@ -120,8 +142,10 @@ describe('PlanDetail for the Host', () => {
     show(hostUser);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Reject Bo' }));
+    expect(requestsApi.rejectRequest).not.toHaveBeenCalled();
+    await answer('Reject');
 
-    expect(requestsApi.rejectRequest).toHaveBeenCalledWith('r1');
+    await waitFor(() => expect(requestsApi.rejectRequest).toHaveBeenCalledWith('r1'));
   });
 
   it('does_not_offer_accept_for_a_request_that_is_already_decided', async () => {
@@ -136,8 +160,10 @@ describe('PlanDetail for the Host', () => {
     show(hostUser);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Remove Cy' }));
+    expect(plansApi.removeCompanion).not.toHaveBeenCalled();
+    await answer('Remove');
 
-    expect(plansApi.removeCompanion).toHaveBeenCalledWith('p1', 'u3');
+    await waitFor(() => expect(plansApi.removeCompanion).toHaveBeenCalledWith('p1', 'u3'));
   });
 
   it('shows_edit_and_delete_and_deletes_the_plan', async () => {
@@ -146,8 +172,20 @@ describe('PlanDetail for the Host', () => {
     expect(await screen.findByRole('link', { name: 'Edit' })).toHaveAttribute('href', '/plans/p1/edit');
 
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent(/cannot be undone/i);
+    expect(plansApi.deletePlan).not.toHaveBeenCalled();
+    await answer('Delete trip');
 
     await waitFor(() => expect(plansApi.deletePlan).toHaveBeenCalledWith('p1'));
+  });
+
+  it('keeps_the_plan_when_the_host_cancels_the_delete_question', async () => {
+    show(hostUser);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    await answer('Cancel');
+
+    expect(plansApi.deletePlan).not.toHaveBeenCalled();
   });
 
   it('does_not_show_join_or_leave_to_the_host', async () => {

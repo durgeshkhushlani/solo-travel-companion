@@ -9,6 +9,8 @@ import { formatDateRange, spotsLeftText, STATUS_LABEL } from '../../utils/format
 import JoinControls from '../../components/JoinControls.jsx';
 import RequestList from '../../components/RequestList.jsx';
 import { ErrorText } from '../../components/FormField.jsx';
+import TagList from '../../components/TagList.jsx';
+import { useConfirm } from '../../components/Confirm.jsx';
 
 // The Join Request that matters for the button: a pending one wins, else the latest.
 const pickMyRequest = (items, planId) => {
@@ -20,6 +22,7 @@ export default function PlanDetail() {
   const { id } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const [plan, setPlan] = useState(null);
   const [companions, setCompanions] = useState([]);
   const [myRequest, setMyRequest] = useState(null);
@@ -63,6 +66,13 @@ export default function PlanDetail() {
   };
 
   async function remove() {
+    const sure = await confirm({
+      title: 'Delete this trip?',
+      message: `"${plan.title}" will be removed for everyone, including its Companions and Join Requests.`,
+      warning: 'This cannot be undone.',
+      confirmLabel: 'Delete trip',
+    });
+    if (!sure) return;
     try {
       await plansApi.deletePlan(id);
       navigate('/explore');
@@ -85,6 +95,7 @@ export default function PlanDetail() {
         </div>
         <p className="text-slate-600">{plan.destination} - {formatDateRange(plan.startDate, plan.endDate)}</p>
         <p className="text-sm">{spotsLeftText(plan)} - Hosted by <Link to={`/profile/${plan.host.id}`} className="text-teal-700 hover:underline">{plan.host.name}</Link></p>
+        <div className="mt-2"><TagList tags={plan.interests} empty="No tags yet." /></div>
         {plan.description && <p className="mt-2">{plan.description}</p>}
       </header>
 
@@ -92,7 +103,14 @@ export default function PlanDetail() {
         plan={plan} user={user} myRequest={myRequest} isCompanion={isCompanion}
         onJoin={act(() => requestsApi.sendJoinRequest(id))}
         onCancel={act(() => requestsApi.cancelRequest(myRequest.id))}
-        onLeave={act(() => plansApi.leaveTrip(id))}
+        onLeave={async () => {
+          const sure = await confirm({
+            title: 'Leave this trip?',
+            message: `You will no longer be a Companion on "${plan.title}" and your spot opens up for others.`,
+            confirmLabel: 'Leave trip',
+          });
+          if (sure) await act(() => plansApi.leaveTrip(id))();
+        }}
       />
 
       <section>
@@ -100,7 +118,7 @@ export default function PlanDetail() {
         {plan.itinerary.length === 0 && <p className="text-sm text-slate-500">No Itinerary yet.</p>}
         <ol className="space-y-2">
           {plan.itinerary.map((d) => (
-            <li key={d.day} className="rounded bg-white p-3 shadow">
+            <li key={d.day} className="panel p-3">
               <h3 className="font-medium">Day {d.day}: {d.title}</h3>
               <ul className="list-inside list-disc text-sm">{d.activities.map((a, i) => <li key={i}>{a}</li>)}</ul>
             </li>
@@ -116,7 +134,14 @@ export default function PlanDetail() {
             <li key={c.id} className="flex items-center gap-3">
               <Link to={`/profile/${c.id}`} className="text-teal-700 hover:underline">{c.name}</Link>
               {isHost && (
-                <button type="button" aria-label={`Remove ${c.name}`} onClick={act(() => plansApi.removeCompanion(id, c.id))} className="text-sm text-red-700">Remove</button>
+                <button type="button" aria-label={`Remove ${c.name}`} onClick={async () => {
+                    const sure = await confirm({
+                      title: `Remove ${c.name}?`,
+                      message: `${c.name} will lose their spot on this trip.`,
+                      confirmLabel: 'Remove',
+                    });
+                    if (sure) await act(() => plansApi.removeCompanion(id, c.id))();
+                  }} className="text-sm text-red-700">Remove</button>
               )}
             </li>
           ))}
@@ -130,7 +155,15 @@ export default function PlanDetail() {
             <RequestList
               requests={requests}
               onAccept={(rid) => act(() => requestsApi.acceptRequest(rid))()}
-              onReject={(rid) => act(() => requestsApi.rejectRequest(rid))()}
+              onReject={async (rid) => {
+                const who = requests.find((r) => r.id === rid)?.user.name ?? 'this traveler';
+                const sure = await confirm({
+                  title: `Reject ${who}?`,
+                  message: 'Their Join Request will be declined. They will not be able to join this trip.',
+                  confirmLabel: 'Reject',
+                });
+                if (sure) await act(() => requestsApi.rejectRequest(rid))();
+              }}
             />
           </section>
           {matches.length > 0 && (
@@ -144,8 +177,8 @@ export default function PlanDetail() {
             </section>
           )}
           <div className="flex gap-3">
-            <Link to={`/plans/${id}/edit`} className="rounded border px-4 py-2">Edit</Link>
-            <button type="button" onClick={remove} className="rounded border border-red-700 px-4 py-2 text-red-700">Delete</button>
+            <Link to={`/plans/${id}/edit`} className="rounded-lg border px-4 py-2">Edit</Link>
+            <button type="button" onClick={remove} className="rounded-lg border border-red-700 px-4 py-2 text-red-700">Delete</button>
           </div>
         </>
       )}

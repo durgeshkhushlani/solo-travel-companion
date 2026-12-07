@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import AdminDashboard from './AdminDashboard.jsx';
+import { ConfirmProvider } from '../../components/Confirm.jsx';
 import ProtectedRoute from '../../components/ProtectedRoute.jsx';
 import { AuthContext } from '../../context/AuthContext.jsx';
 import * as adminApi from '../../api/admin.js';
@@ -15,15 +16,20 @@ vi.mock('../../api/admin.js');
 function renderAdminRoute(user) {
   return render(
     <AuthContext.Provider value={{ user, loading: false }}>
-      <MemoryRouter initialEntries={['/admin']}>
-        <Routes>
-          <Route path="/" element={<p>home page</p>} />
-          <Route path="/admin" element={<ProtectedRoute role="ADMIN"><AdminDashboard /></ProtectedRoute>} />
-        </Routes>
-      </MemoryRouter>
+      <ConfirmProvider>
+        <MemoryRouter initialEntries={['/admin']}>
+          <Routes>
+            <Route path="/" element={<p>home page</p>} />
+            <Route path="/admin" element={<ProtectedRoute role="ADMIN"><AdminDashboard /></ProtectedRoute>} />
+          </Routes>
+        </MemoryRouter>
+      </ConfirmProvider>
     </AuthContext.Provider>
   );
 }
+
+// Risky actions ask first; this answers the question in the dialog that appears.
+const answer = (name) => userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name }));
 
 describe('AdminDashboard', () => {
   beforeEach(() => {
@@ -41,7 +47,7 @@ describe('AdminDashboard', () => {
 
   it('does_not_show_the_admin_panel_or_call_the_api_for_a_normal_user', () => {
     renderAdminRoute(alice);
-    expect(screen.getByText('home page')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /can't go in there/i })).toBeInTheDocument();
     expect(screen.queryByText('Admin Panel')).not.toBeInTheDocument();
     expect(adminApi.getStats).not.toHaveBeenCalled();
   });
@@ -58,8 +64,19 @@ describe('AdminDashboard', () => {
     renderAdminRoute(admin);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Deactivate Bo' }));
+    expect(adminApi.setUserActive).not.toHaveBeenCalled();
+    await answer('Deactivate');
 
     expect(adminApi.setUserActive).toHaveBeenCalledWith('u2', false);
+  });
+
+  it('does_not_deactivate_when_the_admin_cancels_the_question', async () => {
+    renderAdminRoute(admin);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Deactivate Bo' }));
+    await answer('Cancel');
+
+    expect(adminApi.setUserActive).not.toHaveBeenCalled();
   });
 
   it('reactivates_a_deactivated_user', async () => {
@@ -76,13 +93,33 @@ describe('AdminDashboard', () => {
     expect(await screen.findByRole('button', { name: 'Deactivate Root' })).toBeDisabled();
   });
 
-  it('deletes_a_travel_plan_for_moderation', async () => {
+  it('deletes_a_travel_plan_permanently_only_after_a_warning', async () => {
     adminApi.deleteAdminPlan.mockResolvedValue(undefined);
     renderAdminRoute(admin);
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Delete Hampi Trek' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete Hampi Trek permanently' }));
+    expect(screen.getByRole('dialog')).toHaveTextContent(/permanent and cannot be reversed/i);
+    expect(adminApi.deleteAdminPlan).not.toHaveBeenCalled();
+    await answer('Delete permanently');
 
     expect(adminApi.deleteAdminPlan).toHaveBeenCalledWith('p1');
+  });
+
+  it('hides_a_travel_plan_after_a_question_and_it_can_be_restored', async () => {
+    adminApi.hideAdminPlan.mockResolvedValue(undefined);
+    adminApi.restoreAdminPlan.mockResolvedValue(undefined);
+    adminApi.listAdminPlans.mockResolvedValue({
+      items: [makePlan({ id: 'p1', title: 'Hampi Trek' }), { ...makePlan({ id: 'p2', title: 'Old Trek' }), hidden: true }],
+    });
+    renderAdminRoute(admin);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Hide Hampi Trek' }));
+    await answer('Hide trip');
+    await userEvent.click(screen.getByRole('button', { name: 'Restore Old Trek' }));
+
+    expect(adminApi.hideAdminPlan).toHaveBeenCalledWith('p1');
+    expect(adminApi.restoreAdminPlan).toHaveBeenCalledWith('p2');
+    expect(screen.getByText('Hidden')).toBeInTheDocument();
   });
 
   it('shows_the_server_error_when_a_toggle_fails', async () => {
@@ -90,6 +127,7 @@ describe('AdminDashboard', () => {
     renderAdminRoute(admin);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Deactivate Bo' }));
+    await answer('Deactivate');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('last Admin');
   });

@@ -12,8 +12,29 @@ function shape(row) {
 
 export function makePlanRepository(db) {
   const repo = {
-    async findById(id) {
-      return shape(await db.travelPlan.findUnique({ where: { id }, include }));
+    // A hidden plan is absent for everyone; only the Admin Panel asks for it with includeHidden.
+    async findById(id, { includeHidden = false } = {}) {
+      const where = includeHidden ? { id } : { id, hidden: false };
+      return shape(await db.travelPlan.findFirst({ where, include }));
+    },
+
+    async setHidden(id, hidden) {
+      await db.travelPlan.update({ where: { id }, data: { hidden } });
+    },
+
+    // Profile page: plans the User hosts and plans they joined, soonest first.
+    async forUser(userId) {
+      const find = (where) =>
+        db.travelPlan.findMany({
+          where: { hidden: false, ...where },
+          include,
+          orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
+        });
+      const [hosted, joined] = await Promise.all([
+        find({ hostId: userId }),
+        find({ companions: { some: { userId } } }),
+      ]);
+      return { hosted: hosted.map(shape), joined: joined.map(shape) };
     },
 
     // Locks the row until the surrounding transaction ends, so concurrent accepts queue up.
@@ -40,9 +61,10 @@ export function makePlanRepository(db) {
 
     // Explore Feed. `now` comes from the caller's Clock; soonest trips first.
     async search(filters, { page, pageSize }) {
-      const { q, interest, from, to, openOnly, hideEnded, now } = filters;
+      const { q, interest, from, to, openOnly, hideEnded, includeHidden, now } = filters;
       const where = {
         AND: [
+          includeHidden ? {} : { hidden: false },
           q
             ? {
                 OR: ['title', 'destination', 'description'].map((field) => ({

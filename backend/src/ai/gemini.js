@@ -10,7 +10,16 @@ function toContents(messages) {
   return messages.flatMap((m) => {
     if (m.role === 'tool') {
       return [
-        { role: 'model', parts: [{ functionCall: { name: m.name, args: m.args ?? {} } }] },
+        {
+          role: 'model',
+          // Gemini 3 models reject a tool call sent back without the signature they issued.
+          parts: [
+            {
+              functionCall: { name: m.name, args: m.args ?? {} },
+              ...(m.thoughtSignature && { thoughtSignature: m.thoughtSignature }),
+            },
+          ],
+        },
         { role: 'user', parts: [{ functionResponse: { name: m.name, response: m.result } }] },
       ];
     }
@@ -38,8 +47,16 @@ function parseGenerateResponse(data) {
     .join('');
   const toolCalls = parts
     .filter((p) => p.functionCall)
-    .map((p) => ({ name: p.functionCall.name, args: p.functionCall.args ?? {} }));
-  if (!text && toolCalls.length === 0) throw aiBadOutput('The AI service returned an empty answer');
+    .map((p) => ({
+      name: p.functionCall.name,
+      args: p.functionCall.args ?? {},
+      ...(p.thoughtSignature && { thoughtSignature: p.thoughtSignature }),
+    }));
+  // A reply of only spaces or newlines is no answer either.
+  if (!text.trim() && toolCalls.length === 0) {
+    console.error(`[ai] blank answer from the model: ${JSON.stringify(data).slice(0, 600)}`);
+    throw aiBadOutput('The AI service returned an empty answer');
+  }
   return { text, toolCalls };
 }
 
@@ -72,7 +89,14 @@ export function createGeminiClient({
     } catch {
       throw aiUnavailable();
     }
-    if (!response.ok) throw aiUnavailable();
+    if (!response.ok) {
+      // Callers only see "unavailable", so say why in the server log (status and Google's message, never the key).
+      const detail = await response.json().catch(() => null);
+      console.error(
+        `[ai] ${modelName}:${method} -> ${response.status} ${detail?.error?.message ?? ''}`,
+      );
+      throw aiUnavailable();
+    }
     try {
       return await response.json();
     } catch {

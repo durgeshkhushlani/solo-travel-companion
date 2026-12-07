@@ -14,12 +14,12 @@ const lastCallParams = () => plansApi.listPlans.mock.calls.at(-1)[0];
 
 describe('buildParams', () => {
   it('omits_filters_that_are_empty', () => {
-    const params = buildParams({ q: '  ', interest: '', from: '', to: '', openOnly: false }, 1);
+    const params = buildParams({ q: '  ', interest: [], from: '', to: '', openOnly: false }, 1);
     expect(params).toEqual({ page: 1, pageSize: 9 });
   });
 
-  it('cleans_the_interest_list_and_sends_open_only', () => {
-    const params = buildParams({ q: 'goa', interest: ' food , ,trekking', from: '2030-01-01', to: '', openOnly: true }, 2);
+  it('sends_the_picked_tags_and_open_only', () => {
+    const params = buildParams({ q: 'goa', interest: ['food', 'trekking'], from: '2030-01-01', to: '', openOnly: true }, 2);
     expect(params).toEqual({ page: 2, pageSize: 9, q: 'goa', interest: 'food,trekking', from: '2030-01-01', openOnly: true });
   });
 });
@@ -50,7 +50,8 @@ describe('Explore page', () => {
     await screen.findByText('Hampi Trek');
 
     await userEvent.type(screen.getByLabelText('Search'), 'hampi');
-    await userEvent.type(screen.getByLabelText('Interests'), 'food, trekking');
+    await userEvent.click(screen.getByRole('button', { name: /Food/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Trekking/ }));
     await userEvent.click(screen.getByLabelText('Open only'));
     await userEvent.click(screen.getByRole('button', { name: 'Search' }));
 
@@ -85,7 +86,7 @@ describe('Explore page', () => {
     renderAt(<Explore />);
     expect(await screen.findByText('Recommended for You')).toBeInTheDocument();
     expect(screen.getByText('Goa Beaches')).toBeInTheDocument();
-    expect(screen.getByText('Matches your food interest')).toBeInTheDocument();
+    expect(screen.getByText(/Matches your food interest/)).toBeInTheDocument();
   });
 
   it('hides_the_recommended_for_you_strip_when_the_call_fails', async () => {
@@ -107,5 +108,29 @@ describe('Explore page', () => {
     plansApi.listPlans.mockRejectedValue({ response: { data: { error: 'Database down' } } });
     renderAt(<Explore />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Database down');
+  });
+});
+
+describe('Explore: Ask AI', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    aiApi.getRecommendations.mockResolvedValue({ items: [] });
+  });
+
+  it('offers_ask_ai_with_a_friendly_note_when_nothing_matches', async () => {
+    plansApi.listPlans.mockResolvedValue({ items: [], total: 0 });
+    renderAt(<Explore />);
+
+    expect(await screen.findByText(/Can't find your trip/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Ask AI/ })).toHaveAttribute('href', '/assistant');
+  });
+
+  it('still_offers_ask_ai_below_the_trips_for_a_logged_in_user', async () => {
+    plansApi.listPlans.mockResolvedValue({ items: [makePlan()], total: 1 });
+    renderAt(<Explore />);
+
+    await screen.findByText('Hampi Trek');
+
+    expect(screen.getByRole('link', { name: /Ask AI/ })).toBeInTheDocument();
   });
 });

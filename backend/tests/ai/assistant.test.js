@@ -87,6 +87,15 @@ describe('runAssistant', () => {
     expect(llm.requests[1].messages.filter((m) => m.role === 'tool')).toHaveLength(2);
   });
 
+  it('hands_the_thought_signature_of_a_tool_call_back_to_the_model', async () => {
+    const signed = { toolCalls: [{ name: 'echo', args: {}, thoughtSignature: 'sig-1' }] };
+    const llm = createScriptedLlm([signed, say('Done')]);
+
+    await runAssistant({ llm, tools: [echoTool], messages: question });
+
+    expect(llm.requests[1].messages.at(-1).thoughtSignature).toBe('sig-1');
+  });
+
   it('does_not_change_the_callers_messages', async () => {
     const llm = createScriptedLlm([callTool('echo'), say('Done')]);
 

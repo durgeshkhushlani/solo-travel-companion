@@ -66,7 +66,7 @@ describe('AI service: recommendations', () => {
     const items = await service.recommendations(asha.id);
 
     expect(items.map((i) => i.plan.id)).toEqual(['plan-trek', 'plan-food']);
-    expect(items[0].reason).toMatch(/shared interest/);
+    expect(items[0].reason).toMatch(/trek/);
     expect(items[0].score).toBeGreaterThan(items[1].score);
   });
 
@@ -188,5 +188,23 @@ describe('AI service: assistant', () => {
     expect(result).toMatchObject({ reply: 'Found one', steps: 2 });
     const toolTurn = llm.requests[1].messages.find((m) => m.role === 'tool');
     expect(toolTurn.result.items[0]).toMatchObject({ id: 'plan-1' });
+  });
+
+  it('retries_a_loose_interest_as_plain_text_when_no_tag_matches_exactly', async () => {
+    const { world, asha, service } = setup({
+      script: [callTool('search_plans', { interest: 'trek' }), say('ok')],
+    });
+    world.addPlan({ id: 'plan-1', title: 'Winter trek' });
+    const asked = [];
+    const search = world.repos.plans.search;
+    world.repos.plans.search = async (filters, page) => {
+      asked.push(filters);
+      return filters.q ? search(filters, page) : { items: [], total: 0 };
+    };
+
+    await service.assistant(asha.id, [{ role: 'user', content: 'trek plans?' }]);
+
+    expect(asked[0]).toMatchObject({ interest: ['trek'] });
+    expect(asked[1]).toMatchObject({ q: 'trek', interest: [] });
   });
 });

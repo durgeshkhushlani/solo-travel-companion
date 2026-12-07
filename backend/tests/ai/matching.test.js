@@ -103,22 +103,38 @@ describe('scoreMatch', () => {
 
 describe('matchReason', () => {
   it.each([
+    ['one shared interest', { sharedInterests: ['food'] }, /food/],
     [
-      'shared interests and overlap',
-      { sharedInterests: ['a', 'b', 'c'], overlapDays: 4 },
-      '3 shared interests, trips overlap 4 days',
+      'several shared interests',
+      { sharedInterests: ['food', 'road-trips'] },
+      /food and road trips/,
     ],
-    [
-      'singular nouns',
-      { sharedInterests: ['a'], overlapDays: 1 },
-      '1 shared interest, trips overlap 1 day',
-    ],
-    ['only interests', { sharedInterests: ['a', 'b'], overlapDays: 0 }, '2 shared interests'],
-    ['only overlap', { sharedInterests: [], overlapDays: 2 }, 'trips overlap 2 days'],
-    ['a similar profile only', { similarity: 0.9 }, 'similar travel style'],
-    ['nothing notable', { similarity: 0.2 }, 'Worth a look'],
-  ])('says_%s', (_label, parts, expected) => {
-    expect(matchReason(parts)).toBe(expected);
+    ['only overlap', { overlapDays: 2 }, /dates|calendar/],
+    ['a similar profile only', { similarity: 0.9 }, /kind of trip|vibe/],
+    ['nothing notable', { similarity: 0.2 }, /Worth a look|fresh/],
+  ])('says_%s_for_a_plan_recommended_to_a_user', (_label, parts, expected) => {
+    expect(matchReason({ ...parts, audience: 'plan' })).toMatch(expected);
+  });
+
+  it('mentions_the_dates_too_when_interests_and_overlap_both_apply', () => {
+    const reason = matchReason({ sharedInterests: ['food'], overlapDays: 3 });
+
+    expect(reason).toMatch(/food.*dates/);
+  });
+
+  it('words_a_traveler_suggested_to_a_host_differently_from_a_plan', () => {
+    const forPlan = matchReason({ sharedInterests: ['food'], audience: 'plan', seed: 'a' });
+    const forUser = matchReason({ sharedInterests: ['food'], audience: 'user', seed: 'a' });
+
+    expect(forUser).not.toBe(forPlan);
+  });
+
+  it('keeps_the_same_wording_for_the_same_seed_and_varies_it_across_seeds', () => {
+    const say = (seed) => matchReason({ sharedInterests: ['food'], seed });
+    const seeds = ['plan-a', 'plan-b', 'plan-c', 'plan-d', 'plan-e', 'plan-f'];
+
+    expect(say('plan-a')).toBe(say('plan-a'));
+    expect(new Set(seeds.map(say)).size).toBeGreaterThan(1);
   });
 });
 
@@ -219,7 +235,7 @@ describe('rankPlansForUser (Recommended for You)', () => {
 
     const [entry] = rank([makePlan({ interests: ['food', 'art'] })], new Map(), { userTrips });
 
-    expect(entry.reason).toBe('1 shared interest, trips overlap 3 days');
+    expect(entry.reason).toMatch(/food.*dates/);
   });
 
   it('returns_an_empty_list_when_there_are_no_plans', () => {
@@ -275,6 +291,6 @@ describe('rankUsersForPlan (Best Match)', () => {
   it('gives_each_best_match_a_reason', () => {
     const [entry] = rank([makeUser({ id: 'u-1', interests: ['art', 'food'] })]);
 
-    expect(entry.reason).toBe('2 shared interests');
+    expect(entry.reason).toMatch(/food and art|art and food/);
   });
 });

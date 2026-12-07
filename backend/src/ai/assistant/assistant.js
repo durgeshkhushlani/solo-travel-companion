@@ -39,7 +39,14 @@ export async function runAssistant({ llm, tools, messages, maxSteps = 5 }) {
 
     for (const call of answer.toolCalls) {
       const result = await runTool(tools, call);
-      conversation.push({ role: 'tool', name: call.name, args: call.args, result });
+      const { thoughtSignature } = call; // opaque; the model needs it back with its own call
+      conversation.push({
+        role: 'tool',
+        name: call.name,
+        args: call.args,
+        result,
+        ...(thoughtSignature && { thoughtSignature }),
+      });
     }
   }
   return { reply: STEP_LIMIT_REPLY, steps: maxSteps };

@@ -15,11 +15,11 @@ export default function SendBox({ onSend, disabled = false, label = 'Message' })
     <form onSubmit={submit} className="flex gap-2 border-t p-3">
       <input
         aria-label={label}
-        className="flex-1 rounded border border-slate-300 px-3 py-2"
+        className="flex-1 rounded-lg border border-slate-300 px-3 py-2"
         value={text}
         onChange={(e) => setText(e.target.value)}
       />
-      <button type="submit" disabled={disabled} className="rounded bg-teal-700 px-4 py-2 text-white disabled:opacity-50">
+      <button type="submit" disabled={disabled} className="rounded-lg bg-teal-700 px-4 py-2 text-white disabled:opacity-50">
         Send
       </button>
     </form>

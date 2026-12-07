@@ -2,7 +2,13 @@ import { assertCanChangeActive } from '../domain/admin.js';
 import { notFound } from '../domain/errors.js';
 import { toPlanDto, toUserDto } from '../utils/dto.js';
 
-const EVERYTHING = { q: undefined, interest: [], hideEnded: false, openOnly: false };
+const EVERYTHING = {
+  q: undefined,
+  interest: [],
+  hideEnded: false,
+  openOnly: false,
+  includeHidden: true,
+};
 const ADMIN_PAGE = { page: 1, pageSize: 200 };
 
 // Admin Panel use cases: Platform Stats, Account Deactivation and Moderation. The route layer
@@ -30,9 +36,19 @@ export function createAdminService({ repos, clock }) {
       return items.map((p) => toPlanDto(p, now));
     },
 
-    // Moderation: remove a Travel Plan.
+    // Moderation, reversible: a hidden plan disappears for everyone but keeps all its data.
+    async setHidden(planId, hidden) {
+      if (!(await repos.plans.findById(planId, { includeHidden: true }))) {
+        throw notFound('Travel Plan');
+      }
+      await repos.plans.setHidden(planId, hidden);
+    },
+
+    // Moderation, permanent: the plan and everything attached to it is deleted.
     async removePlan(planId) {
-      if (!(await repos.plans.findById(planId))) throw notFound('Travel Plan');
+      if (!(await repos.plans.findById(planId, { includeHidden: true }))) {
+        throw notFound('Travel Plan');
+      }
       await repos.plans.remove(planId);
     },
   };

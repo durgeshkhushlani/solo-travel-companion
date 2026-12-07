@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Friends from './Friends.jsx';
 import * as friendsApi from '../api/friends.js';
@@ -36,6 +36,8 @@ describe('Friends page', () => {
     renderAt(<Friends />);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Unfriend Bo' }));
+    expect(friendsApi.unfriend).not.toHaveBeenCalled();
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Unfriend' }));
 
     expect(friendsApi.unfriend).toHaveBeenCalledWith('u2');
   });

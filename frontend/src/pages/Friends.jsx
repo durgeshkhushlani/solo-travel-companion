@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import * as friendsApi from '../api/friends.js';
 import { errorMessage } from '../api/errors.js';
 import { ErrorText } from '../components/FormField.jsx';
+import { useConfirm } from '../components/Confirm.jsx';
 
 function Row({ user, children }) {
   return (
@@ -18,7 +19,7 @@ function Section({ title, empty, items, children }) {
     <section>
       <h2 className="mb-2 text-lg font-semibold">{title}</h2>
       {items.length === 0 ? <p className="text-sm text-slate-500">{empty}</p> : (
-        <ul className="divide-y rounded bg-white shadow">{children}</ul>
+        <ul className="panel divide-y">{children}</ul>
       )}
     </section>
   );
@@ -29,6 +30,7 @@ export default function Friends() {
   const [incoming, setIncoming] = useState([]);
   const [blocked, setBlocked] = useState([]);
   const [error, setError] = useState('');
+  const confirm = useConfirm();
 
   const load = useCallback(async () => {
     try {
@@ -63,22 +65,29 @@ export default function Friends() {
       <Section title="Friend Requests" empty="No Friend Requests." items={incoming}>
         {incoming.map((r) => (
           <Row key={r.friendshipId} user={r.user}>
-            <button type="button" aria-label={`Accept ${r.user.name}`} className="rounded bg-teal-700 px-3 py-1 text-white" onClick={act(() => friendsApi.acceptFriendRequest(r.friendshipId))}>Accept</button>
+            <button type="button" aria-label={`Accept ${r.user.name}`} className="rounded-lg bg-teal-700 px-3 py-1 text-white" onClick={act(() => friendsApi.acceptFriendRequest(r.friendshipId))}>Accept</button>
           </Row>
         ))}
       </Section>
       <Section title="Your Friends" empty="You have no Friends yet." items={friends}>
         {friends.map((f) => (
           <Row key={f.friendshipId} user={f.user}>
-            <Link to={`/chat?with=${f.user.id}`} className="rounded border px-3 py-1">Message</Link>
-            <button type="button" aria-label={`Unfriend ${f.user.name}`} className="rounded border px-3 py-1" onClick={act(() => friendsApi.unfriend(f.user.id))}>Unfriend</button>
+            <Link to={`/chat?with=${f.user.id}`} className="rounded-lg border px-3 py-1">Message</Link>
+            <button type="button" aria-label={`Unfriend ${f.user.name}`} className="rounded-lg border px-3 py-1" onClick={async () => {
+              const sure = await confirm({
+                title: `Unfriend ${f.user.name}?`,
+                message: 'You will not be able to chat until you are friends again.',
+                confirmLabel: 'Unfriend',
+              });
+              if (sure) await act(() => friendsApi.unfriend(f.user.id))();
+            }}>Unfriend</button>
           </Row>
         ))}
       </Section>
       <Section title="Blocked Users" empty="You have not blocked anyone." items={blocked}>
         {blocked.map((u) => (
           <Row key={u.id} user={u}>
-            <button type="button" aria-label={`Unblock ${u.name}`} className="rounded border px-3 py-1" onClick={act(() => friendsApi.unblockUser(u.id))}>Unblock</button>
+            <button type="button" aria-label={`Unblock ${u.name}`} className="rounded-lg border px-3 py-1" onClick={act(() => friendsApi.unblockUser(u.id))}>Unblock</button>
           </Row>
         ))}
       </Section>

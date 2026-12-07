@@ -4,13 +4,15 @@ import userEvent from '@testing-library/user-event';
 import PlanForm, { validatePlan } from './PlanForm.jsx';
 import * as plansApi from '../../api/plans.js';
 import * as aiApi from '../../api/ai.js';
+import * as usersApi from '../../api/users.js';
 import { renderAt } from '../../test/render.jsx';
 import { makePlan } from '../../test/fixtures.js';
 
 vi.mock('../../api/plans.js');
 vi.mock('../../api/ai.js');
+vi.mock('../../api/users.js');
 
-const base = { title: 'T', destination: 'Goa', description: '', coverUrl: '', startDate: '2030-05-01', endDate: '2030-05-03', interests: '', maxCompanions: '' };
+const base = { title: 'T', destination: 'Goa', description: '', coverUrl: '', startDate: '2030-05-01', endDate: '2030-05-03', interests: [], maxCompanions: '' };
 
 function fillBasics({ start = '2030-05-01', end = '2030-05-03' } = {}) {
   fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Goa Escape' } });
@@ -43,6 +45,7 @@ describe('PlanForm', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     plansApi.createPlan.mockResolvedValue({ plan: makePlan({ id: 'new1' }) });
+    usersApi.getUserTrips.mockResolvedValue({ hosted: [], joined: [] });
   });
 
   it('refuses_an_end_date_before_the_start_date_without_calling_the_api', async () => {
@@ -58,7 +61,8 @@ describe('PlanForm', () => {
   it('creates_the_plan_with_a_cleaned_body_and_opens_it', async () => {
     renderAt(<PlanForm />, { path: '/plans/new' });
     fillBasics();
-    fireEvent.change(screen.getByLabelText('Interests'), { target: { value: 'food, ,trekking' } });
+    await userEvent.click(screen.getByRole('button', { name: /Food/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Trekking/ }));
     fireEvent.change(screen.getByLabelText('Max Companions'), { target: { value: '4' } });
 
     await userEvent.click(screen.getByRole('button', { name: 'Create Travel Plan' }));
@@ -134,5 +138,24 @@ describe('PlanForm', () => {
 
     await waitFor(() => expect(plansApi.updatePlan).toHaveBeenCalledWith('p1', expect.objectContaining({ title: 'Hampi Trek' })));
     expect(plansApi.createPlan).not.toHaveBeenCalled();
+  });
+
+  it('lists_the_users_hosted_trips_under_the_new_plan_form', async () => {
+    usersApi.getUserTrips.mockResolvedValue({ hosted: [makePlan({ id: 'old1', title: 'Spiti Loop' })], joined: [] });
+
+    renderAt(<PlanForm />, { path: '/plans/new' });
+
+    expect(await screen.findByRole('link', { name: 'Spiti Loop' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Your hosted trips' })).toBeInTheDocument();
+  });
+
+  it('stops_at_five_interests', async () => {
+    renderAt(<PlanForm />, { path: '/plans/new' });
+
+    for (const name of [/Trekking/, /Camping/, /Adventure/, /Beaches/, /Food/]) {
+      await userEvent.click(screen.getByRole('button', { name }));
+    }
+
+    expect(screen.getByRole('button', { name: /Culture/ })).toBeDisabled();
   });
 });
