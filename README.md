@@ -6,6 +6,8 @@
 
 *Solo trips, never alone.* Post a trip, find your crew, chat before you go.
 
+### 🌐 Live: [solo-travel-companion.vercel.app](https://solo-travel-companion.vercel.app)
+
 ![Node](https://img.shields.io/badge/Node-20+-339933?logo=node.js&logoColor=white)
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-pgvector-4169E1?logo=postgresql&logoColor=white)
@@ -93,34 +95,17 @@ stateDiagram-v2
 
 ## 🚀 Run it locally
 
-You need **Git**, **Node.js 20+** and **Docker Desktop**.
+You need **Git**, **Node.js 20+** and **Docker Desktop** running. Five commands (macOS/Linux; on Windows use `copy` instead of `cp`):
 
 ```bash
-git clone https://github.com/durgeshkhushlani/solo-travel-companion.git
-cd solo-travel-companion
-docker compose up -d postgres          # database
+git clone https://github.com/durgeshkhushlani/solo-travel-companion.git && cd solo-travel-companion
+docker compose up -d postgres
+cd backend && cp .env.example .env && npm install && npx prisma migrate dev && npm run dev
+# in a second terminal, from the project folder:
+cd frontend && cp .env.example .env.local && npm install && npm run dev
 ```
 
-**Backend** (terminal 1)
-
-```bash
-cd backend
-cp .env.example .env                   # Windows: copy .env.example .env
-npm install
-npx prisma migrate dev
-npm run dev                            # http://localhost:5000
-```
-
-**Frontend** (terminal 2)
-
-```bash
-cd frontend
-cp .env.example .env.local             # Windows: copy .env.example .env.local
-npm install
-npm run dev                            # http://localhost:5173
-```
-
-Or run everything in containers: `docker compose up --build`.
+Open http://localhost:5173 (API on http://localhost:5000). Or run everything in containers: `docker compose up --build`.
 
 ### Optional settings (`backend/.env`)
 
