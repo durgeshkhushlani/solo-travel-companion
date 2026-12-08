@@ -10,7 +10,7 @@ Terms come only from [`UBIQUITOUS_LANGUAGE.md`](UBIQUITOUS_LANGUAGE.md). Every `
 4. **Block.** A Blocked User cannot send the blocker a Join Request, Friend Request or Message.
 5. **Companions become Friends.** Accepting a Join Request makes Host and Companion Friends, with at most one Friendship per pair.
 
-The rules are plain functions in `backend/src/domain/` (`plan.js`, `request.js`, `block.js`, `friendship.js`, `chat.js`). The use cases in `backend/src/services/` call them inside one transaction. The race for the last spot is closed by locking the Travel Plan row (`backend/src/repositories/plan.repository.js:21`) and the pair of Friends is guarded by a unique index in the migration, so rules 1 and 5 hold even if the application code were bypassed or two requests collide.
+The rules are plain functions in `backend/src/domain/` (`plan.js`, `request.js`, `block.js`, `friendship.js`, `chat.js`). The use cases in `backend/src/services/` call them inside one transaction. The race for the last spot is closed by locking the Travel Plan row (`backend/src/repositories/plan.repository.js:41`) and the pair of Friends is guarded by a unique index in the migration, so rules 1 and 5 hold even if the application code were bypassed or two requests collide.
 
 ## Three design decisions
 
@@ -29,7 +29,7 @@ The core rules (`backend/src/domain/plan.js`, `backend/src/domain/friendship.js`
 | Repositories, unit of work | `backend/src/repositories/plan.repository.js:13`, `backend/src/repositories/user.repository.js:6`, `backend/src/repositories/index.js:1` | in-memory `world` (`backend/tests/helpers/world.js:6`) |
 | `PasswordHasher` | `backend/src/adapters/bcryptHasher.js:5` | `backend/tests/helpers/fakes.js:29` |
 | `Clock` | `backend/src/adapters/systemClock.js:1` | a fixed clock |
-| `LlmClient`, `Embedder` | `backend/src/ai/gemini.js:55` (one object serving both) | `backend/tests/helpers/aiFakes.js:3` (scripted LLM) and a deterministic Embedder in `backend/tests/ai.service.test.js` |
+| `LlmClient`, `Embedder` | `backend/src/ai/gemini.js:72` (one object serving both) | `backend/tests/helpers/aiFakes.js:3` (scripted LLM) and a deterministic Embedder in `backend/tests/ai.service.test.js` |
 
 The dependency this shields us from is the database, the wall clock and a third-party AI service that is slow, costs money, can be down and gives different answers each time. The rules run in milliseconds with plain objects and a fixed time. If Gemini is replaced, only `gemini.js` changes. If the Embedder is down, Recommended for You falls back to Interests and dates (`backend/src/services/ai.service.js:38`), and an unusable model answer becomes a clear 502 or 503 instead of a crash.
 

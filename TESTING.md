@@ -20,7 +20,7 @@ Each rule is tested at two levels: the pure rule in `domain/` (no I/O), and the 
 
 | # | Rule | Test file:line | If untested, what stops you |
 |---|---|---|---|
-| 1 | Companion limit | `backend/tests/integration/joining.int.test.js:66` | A row lock on the Travel Plan (`backend/src/repositories/plan.repository.js:21`), so two accepts cannot both take the last spot. |
+| 1 | Companion limit | `backend/tests/integration/joining.int.test.js:66` | A row lock on the Travel Plan (`backend/src/repositories/plan.repository.js:41`), so two accepts cannot both take the last spot. |
 | 2 | Host decides | `backend/tests/domain/plan.test.js:118` | `assertHost` in the service; the route also needs a Session. Nothing at the database level, so this one relies on the tests. |
 | 3 | Auto-Close | `backend/tests/integration/plans.int.test.js:188` | The job runs hourly, and a started plan refuses Join Requests in `backend/src/domain/plan.js:24`. Nothing else stops a wrong date check. |
 | 4 | Block | `backend/tests/domain/block.test.js:5` | Checked again in the request, friend and message services. A slip in one service would be caught by the other checks only for that action. |
@@ -62,7 +62,7 @@ To check that the tests would notice a broken rule, we edited the rule by hand, 
 | `friendship.js`: pending friendship branch changed | 5 | 3 failed |
 | `chat.js`: chat-needs-Friends check inverted | – | 15 failed |
 
-Earlier, removing `FOR UPDATE` from `findByIdForUpdate` (`backend/src/repositories/plan.repository.js:21`) made the integration race tests fail (`[200, 200]` instead of `[200, 409]`; 5 Companions accepted against a limit of 2). The lock was restored. This is the one check that only the integration suite can make, because the in-memory fake has no concurrency.
+Earlier, removing `FOR UPDATE` from `findByIdForUpdate` (`backend/src/repositories/plan.repository.js:41`) made the integration race tests fail (`[200, 200]` instead of `[200, 409]`; 5 Companions accepted against a limit of 2). The lock was restored. This is the one check that only the integration suite can make, because the in-memory fake has no concurrency.
 
 ## Weakest test
 
