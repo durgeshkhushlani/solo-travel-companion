@@ -32,9 +32,9 @@ Counts come from the last full run (see `test_report.md` for the run log, which 
 
 | Suite | Command | Tests |
 |---|---|---|
-| Backend unit (no database, no network) | `npm test` in `backend/` | 420 |
+| Backend unit (no database, no network) | `npm test` in `backend/` | 426 |
 | Backend integration (real Postgres with pgvector, supertest, real sockets) | `npm run test:integration` in `backend/` | 74 |
-| Frontend (Vitest + Testing Library) | `npm test` in `frontend/` | 158 |
+| Frontend (Vitest + Testing Library) | `npm test` in `frontend/` | 166 |
 
 CI (`.github/workflows/ci.yml`) runs lint, format check, unit and integration tests, and the frontend tests and build on every push.
 

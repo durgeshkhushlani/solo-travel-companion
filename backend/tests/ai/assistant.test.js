@@ -19,7 +19,7 @@ describe('runAssistant', () => {
 
     const result = await runAssistant({ llm, tools: [echoTool], messages: question });
 
-    expect(result).toEqual({ reply: 'Hello!', steps: 1 });
+    expect(result).toMatchObject({ reply: 'Hello!', steps: 1 });
   });
 
   it('runs_the_requested_tool_and_shows_its_result_to_the_model', async () => {
@@ -28,7 +28,7 @@ describe('runAssistant', () => {
     const result = await runAssistant({ llm, tools: [echoTool], messages: question });
 
     const toolTurn = llm.requests[1].messages.at(-1);
-    expect(result).toEqual({ reply: 'Done', steps: 2 });
+    expect(result).toMatchObject({ reply: 'Done', steps: 2 });
     expect(toolTurn).toEqual({
       role: 'tool',
       name: 'echo',
@@ -123,7 +123,7 @@ describe('runAssistant', () => {
         maxSteps: 3,
       });
 
-      expect(result).toEqual({ reply: 'Just in time', steps: 3 });
+      expect(result).toMatchObject({ reply: 'Just in time', steps: 3 });
     });
 
     it('returns_the_fixed_fallback_when_the_last_allowed_step_still_asks_for_a_tool', async () => {
@@ -141,7 +141,7 @@ describe('runAssistant', () => {
         maxSteps: 3,
       });
 
-      expect(result).toEqual({ reply: STEP_LIMIT_REPLY, steps: 3 });
+      expect(result).toMatchObject({ reply: STEP_LIMIT_REPLY, steps: 3 });
       expect(llm.requests).toHaveLength(3);
     });
 
@@ -316,5 +316,39 @@ describe('Travel Assistant with its tools', () => {
 
     expect(llm.requests[1].messages.at(-1).result.items[0].id).toBe('p1');
     expect(result.reply).toBe('Found Goa');
+  });
+});
+
+describe('runAssistant trace (the LangGraph path)', () => {
+  it('records_each_graph_node_it_passed_through', async () => {
+    const llm = createScriptedLlm([callTool('echo', { a: 1 }), say('Done')]);
+
+    const { trace } = await runAssistant({ llm, tools: [echoTool], messages: question });
+
+    expect(trace.map((t) => t.node)).toEqual(['agent', 'tool', 'agent']);
+    expect(trace[0].detail).toBe('asked for echo');
+    expect(trace[1]).toMatchObject({ node: 'tool', name: 'echo', args: { a: 1 } });
+    expect(trace[2].detail).toBe('wrote the answer');
+  });
+
+  it('puts_a_limit_node_in_the_trace_when_the_step_budget_runs_out', async () => {
+    const llm = createScriptedLlm([callTool('echo'), callTool('echo'), callTool('echo')]);
+
+    const { trace } = await runAssistant({
+      llm,
+      tools: [echoTool],
+      messages: question,
+      maxSteps: 2,
+    });
+
+    expect(trace.at(-1)).toMatchObject({ node: 'limit' });
+  });
+
+  it('keeps_the_trace_free_of_tool_result_data', async () => {
+    const llm = createScriptedLlm([callTool('echo', { secret: 'x' }), say('Done')]);
+
+    const { trace } = await runAssistant({ llm, tools: [echoTool], messages: question });
+
+    expect(JSON.stringify(trace)).not.toContain('echoed');
   });
 });

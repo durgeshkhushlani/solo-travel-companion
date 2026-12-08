@@ -11,6 +11,18 @@ export function makeUserRepository(db) {
 
     update: (id, data) => db.user.update({ where: { id }, data }),
 
+    // Name search for finding people to befriend: active users only, never the searcher.
+    search: (query, excludeId, take = 10) =>
+      db.user.findMany({
+        where: {
+          active: true,
+          id: { not: excludeId },
+          name: { contains: query, mode: 'insensitive' },
+        },
+        orderBy: { name: 'asc' },
+        take,
+      }),
+
     list: () => db.user.findMany({ orderBy: { createdAt: 'asc' } }),
 
     // Two sign-ups racing for one email pass the service's check; the unique index decides.

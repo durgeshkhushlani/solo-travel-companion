@@ -6,6 +6,7 @@ import Assistant from './Assistant.jsx';
 import * as aiApi from '../api/ai.js';
 import { AuthContext } from '../context/AuthContext.jsx';
 import { renderAt, alice } from '../test/render.jsx';
+import { MAX_SAVED_MESSAGES, clearAllChats, loadChat, saveChat } from '../utils/assistantChat.js';
 
 vi.mock('../api/ai.js');
 
@@ -15,7 +16,10 @@ async function ask(text) {
 }
 
 describe('Assistant page', () => {
-  beforeEach(() => vi.resetAllMocks());
+  beforeEach(() => {
+    vi.resetAllMocks();
+    localStorage.clear();
+  });
 
   it('posts_the_user_message_and_shows_the_reply', async () => {
     aiApi.askAssistant.mockResolvedValue({ reply: 'Try Hampi in March', steps: 1 });
@@ -54,7 +58,10 @@ describe('Assistant page', () => {
 });
 
 describe('Assistant page: from Explore and formatting', () => {
-  beforeEach(() => vi.resetAllMocks());
+  beforeEach(() => {
+    vi.resetAllMocks();
+    localStorage.clear();
+  });
 
   it('shows_a_friendly_note_when_the_person_came_from_explore', () => {
     render(
@@ -76,5 +83,70 @@ describe('Assistant page: from Explore and formatting', () => {
 
     expect(await screen.findByText('Title:')).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent('**');
+  });
+});
+
+describe('Assistant page: remembers the conversation', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    localStorage.clear();
+  });
+
+  it('shows_the_earlier_conversation_after_the_page_is_opened_again', async () => {
+    aiApi.askAssistant.mockResolvedValue({ reply: 'Try Hampi', steps: 1 });
+    const first = renderAt(<Assistant />);
+    await ask('Where to trek?');
+    await screen.findByText('Try Hampi');
+    first.unmount();
+
+    renderAt(<Assistant />);
+
+    expect(screen.getByText('Where to trek?')).toBeInTheDocument();
+    expect(screen.getByText('Try Hampi')).toBeInTheDocument();
+  });
+
+  it('keeps_each_users_conversation_separate', async () => {
+    saveChat('someone-else', [{ role: 'user', content: 'Private question' }]);
+
+    renderAt(<Assistant />);
+
+    expect(screen.queryByText('Private question')).not.toBeInTheDocument();
+  });
+
+  it('starts_fresh_when_new_chat_is_pressed_and_forgets_it', async () => {
+    saveChat(alice.id, [{ role: 'user', content: 'Old question' }]);
+    renderAt(<Assistant />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'New chat' }));
+
+    expect(screen.queryByText('Old question')).not.toBeInTheDocument();
+    expect(loadChat(alice.id)).toEqual([]);
+  });
+
+  it('ignores_damaged_saved_data', () => {
+    localStorage.setItem(`stc.assistant.${alice.id}`, '{not json');
+
+    renderAt(<Assistant />);
+
+    expect(screen.getByText(/Ask about Travel Plans/)).toBeInTheDocument();
+  });
+
+  it('keeps_only_the_latest_messages', () => {
+    const many = Array.from({ length: 40 }, (_, i) => ({ role: 'user', content: `m${i}` }));
+
+    saveChat(alice.id, many);
+
+    expect(loadChat(alice.id)).toHaveLength(MAX_SAVED_MESSAGES);
+    expect(loadChat(alice.id).at(-1).content).toBe('m39');
+  });
+
+  it('clears_every_saved_conversation_on_logout', () => {
+    saveChat('a', [{ role: 'user', content: 'x' }]);
+    saveChat('b', [{ role: 'user', content: 'y' }]);
+
+    clearAllChats();
+
+    expect(loadChat('a')).toEqual([]);
+    expect(loadChat('b')).toEqual([]);
   });
 });

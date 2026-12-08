@@ -44,4 +44,4 @@ The dependency this shields us from is the database, the wall clock and a third-
 
 ## AI use
 
-See [`docs/AI_LOG.md`](docs/AI_LOG.md) for the tools used, scope decisions and the rejected suggestion. Claude Code helped write code, tests and drafts of these documents; the team owns and must be able to explain every file. The Gemini API is a product feature, not a development tool.
+See [`docs/AI_LOG.md`](docs/AI_LOG.md) for the tools used, scope decisions and the rejected suggestion. Claude Code helped write code, tests and drafts of these documents; the team owns and must be able to explain every file. The Gemini API is a product feature, not a development tool. The Travel Assistant runs as a LangGraph state graph (`backend/src/ai/assistant/assistant.js`); LangGraph only wires the steps, while the model is still our `LlmClient` port and the tools are still the read-only Assistant Tools, so the boundary above is unchanged.

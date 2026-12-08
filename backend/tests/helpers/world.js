@@ -38,6 +38,16 @@ export function createWorld({ now = BEFORE_START } = {}) {
       async findByEmail(email) {
         return db.users.find((u) => u.email === email) ?? null;
       },
+      async search(query, excludeId, take = 10) {
+        const needle = query.toLowerCase();
+        return db.users
+          .filter(
+            (u) =>
+              u.active !== false && u.id !== excludeId && u.name.toLowerCase().includes(needle),
+          )
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .slice(0, take);
+      },
       async list() {
         return [...db.users];
       },

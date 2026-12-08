@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { askAssistant } from '../api/ai.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import { loadChat, saveChat } from '../utils/assistantChat.js';
 import { errorMessage } from '../api/errors.js';
 import MessageList from '../components/MessageList.jsx';
 import FormattedText from '../components/FormattedText.jsx';
@@ -9,9 +11,15 @@ import { ErrorText } from '../components/FormField.jsx';
 
 export default function Assistant() {
   const arrivedFromExplore = Boolean(useLocation().state?.fromExplore);
-  const [messages, setMessages] = useState([]);
+  const { user } = useAuth();
+  const [messages, setMessages] = useState(() => loadChat(user?.id));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  // Remember the conversation in this browser, so a refresh does not wipe it.
+  useEffect(() => {
+    if (user?.id) saveChat(user.id, messages);
+  }, [user?.id, messages]);
 
   // The API is stateless: every call carries the whole conversation so far.
   async function send(content) {
@@ -35,7 +43,14 @@ export default function Assistant() {
 
   return (
     <main className="mx-auto flex h-[80vh] max-w-2xl flex-col p-6">
-      <h1 className="mb-2 text-2xl font-semibold">Travel Assistant</h1>
+      <div className="mb-2 flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">Travel Assistant</h1>
+        {messages.length > 0 && (
+          <button type="button" className="rounded-lg border px-3 py-1 text-sm" onClick={() => { setMessages([]); setError(''); }}>
+            New chat
+          </button>
+        )}
+      </div>
       <ErrorText>{error}</ErrorText>
       <div className="flex flex-1 flex-col overflow-hidden panel bg-violet-50">
         {arrivedFromExplore && (

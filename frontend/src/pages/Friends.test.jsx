@@ -3,9 +3,11 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Friends from './Friends.jsx';
 import * as friendsApi from '../api/friends.js';
+import * as usersApi from '../api/users.js';
 import { renderAt } from '../test/render.jsx';
 
 vi.mock('../api/friends.js');
+vi.mock('../api/users.js');
 
 describe('Friends page', () => {
   beforeEach(() => {
@@ -58,5 +60,30 @@ describe('Friends page', () => {
     renderAt(<Friends />);
     expect(await screen.findByText('You have no Friends yet.')).toBeInTheDocument();
     expect(screen.getByText('No Friend Requests.')).toBeInTheDocument();
+  });
+
+  it('filters_your_friends_by_name_as_you_type', async () => {
+    usersApi.searchUsers.mockResolvedValue({ items: [] });
+    renderAt(<Friends />);
+    await screen.findByText('Bo');
+
+    await userEvent.type(screen.getByLabelText('Search people'), 'zz');
+
+    expect(screen.queryByRole('link', { name: 'Bo' })).not.toBeInTheDocument();
+    expect(screen.getByText('No Friends match that name.')).toBeInTheDocument();
+  });
+
+  it('finds_people_by_name_and_sends_a_friend_request', async () => {
+    usersApi.searchUsers.mockResolvedValue({ items: [{ user: { id: 'u9', name: 'Rohan Mehta' }, relation: 'none' }] });
+    friendsApi.sendFriendRequest.mockResolvedValue({ friendshipId: 'f9' });
+    renderAt(<Friends />);
+    await screen.findByText('Bo');
+
+    await userEvent.type(screen.getByLabelText('Search people'), 'roh');
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Rohan Mehta' }, { timeout: 2000 }));
+
+    expect(usersApi.searchUsers).toHaveBeenCalledWith('roh');
+    expect(friendsApi.sendFriendRequest).toHaveBeenCalledWith('u9');
+    expect(await screen.findByText('Request sent')).toBeInTheDocument();
   });
 });

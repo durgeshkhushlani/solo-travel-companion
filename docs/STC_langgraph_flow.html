@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>STC LangGraph flow</title>
+<style>
+  :root{--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--ind:#4f46e5;--ind2:#7c3aed;--teal:#0d9488;--amb:#f59e0b;--navy:#0b1020}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1920px;height:1080px;background:#f4f6fb;font-family:"Segoe UI",system-ui,Arial,sans-serif;color:var(--ink);overflow:hidden}
+  .hero{height:140px;background:radial-gradient(900px 300px at 85% -40%,rgba(124,58,237,.55),transparent 60%),radial-gradient(700px 260px at 10% 130%,rgba(13,148,136,.45),transparent 60%),var(--navy);color:#fff;padding:0 64px;display:flex;align-items:center;justify-content:space-between}
+  .hero h1{font-size:52px;font-weight:800;letter-spacing:-1px}
+  .hero h1 span{background:linear-gradient(90deg,#a5b4fc,#5eead4);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{font-size:23px;color:#cbd5e1;margin-top:6px}
+  .chip{font-size:21px;border:1.5px solid rgba(255,255,255,.35);border-radius:999px;padding:9px 22px;color:#e2e8f0;font-weight:600}
+  .main{display:grid;grid-template-columns:1210px 1fr;gap:28px;padding:26px 56px 0}
+  .card{background:#fff;border-radius:18px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 12px 28px -12px rgba(15,23,42,.25);padding:16px 22px}
+  .card h3{font-size:24px;font-weight:800;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+  .card h3::before{content:"";width:6px;height:24px;border-radius:3px;background:linear-gradient(var(--ind),var(--ind2))}
+  svg text{font-family:"Segoe UI",system-ui,Arial,sans-serif}
+  .side{display:grid;gap:20px;align-content:start}
+  .kv{font-size:19px;line-height:1.35;margin-bottom:6px;color:#334155}
+  .kv b{color:var(--ink)}
+  code{background:#eef2ff;color:#3730a3;border-radius:5px;padding:1px 7px;font-size:17px;font-family:Consolas,monospace}
+  .bottom{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;padding:14px 56px 0}
+  .b .row{display:flex;gap:12px;align-items:flex-start;font-size:20px;line-height:1.3;margin-bottom:8px;font-weight:600}
+  .b .row i{flex:none;width:30px;height:30px;border-radius:9px;background:#eef2ff;color:var(--ind);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:17px;margin-top:1px}
+  .b small{display:block;font-weight:400;color:var(--mut);font-size:18px}
+  footer{position:absolute;left:56px;right:56px;bottom:8px;display:flex;justify-content:space-between;font-size:18px;color:var(--mut);font-weight:600}
+</style></head>
+<body>
+<div class="hero">
+  <div><h1>Travel Assistant <span>· LangGraph agent flow</span></h1>
+  <p>A bounded, testable agent: Gemini decides, read-only tools fetch real plans, the graph wires it together.</p></div>
+  <div class="chip">backend/src/ai/assistant/assistant.js</div>
+</div>
+
+<div class="main">
+  <div class="card">
+    <h3>The graph (compiled with StateGraph)</h3>
+    <svg width="1166" height="500" viewBox="0 20 1166 500">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 10 5 0 10z" fill="#4f46e5"/></marker>
+        <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0 10 5 0 10z" fill="#0d9488"/></marker>
+        <linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#4f46e5"/><stop offset="1" stop-color="#7c3aed"/></linearGradient>
+      </defs>
+      <!-- user question -->
+      <rect x="0" y="70" width="170" height="66" rx="33" fill="#e0e7ff"/><text x="85" y="110" text-anchor="middle" font-size="24" font-weight="700" fill="#3730a3">START</text>
+      <text x="85" y="160" text-anchor="middle" font-size="18" fill="#64748b">user question</text>
+      <line x1="170" y1="103" x2="258" y2="103" stroke="#4f46e5" stroke-width="4" marker-end="url(#ar)"/>
+      <!-- agent -->
+      <rect x="260" y="40" width="270" height="126" rx="18" fill="url(#g)"/>
+      <text x="395" y="84" text-anchor="middle" font-size="30" font-weight="800" fill="#fff">agent</text>
+      <text x="395" y="114" text-anchor="middle" font-size="19" fill="#e0e7ff">calls the model (Gemini)</text>
+      <text x="395" y="140" text-anchor="middle" font-size="19" fill="#e0e7ff">via the LlmClient port</text>
+      <!-- router -->
+      <polygon points="395,230 470,285 395,340 320,285" fill="#fef3c7" stroke="#f59e0b" stroke-width="3"/>
+      <text x="395" y="281" text-anchor="middle" font-size="19" font-weight="700" fill="#92400e">tool calls</text>
+      <text x="395" y="304" text-anchor="middle" font-size="19" font-weight="700" fill="#92400e">requested?</text>
+      <line x1="395" y1="166" x2="395" y2="228" stroke="#4f46e5" stroke-width="4" marker-end="url(#ar)"/>
+      <text x="410" y="205" font-size="17" fill="#64748b">conditional edge</text>
+      <!-- tools -->
+      <rect x="640" y="230" width="270" height="110" rx="18" fill="#ccfbf1" stroke="#0d9488" stroke-width="3"/>
+      <text x="775" y="276" text-anchor="middle" font-size="30" font-weight="800" fill="#115e59">tools</text>
+      <text x="775" y="306" text-anchor="middle" font-size="17" fill="#115e59">search_plans · get_plan_summary</text>
+      <line x1="470" y1="285" x2="638" y2="285" stroke="#0d9488" stroke-width="4" marker-end="url(#ar2)"/>
+      <text x="500" y="270" font-size="19" font-weight="700" fill="#0f766e">yes</text>
+      <!-- loop back -->
+      <path d="M775 230 C775 120 700 103 534 103" fill="none" stroke="#0d9488" stroke-width="4" stroke-dasharray="10 7" marker-end="url(#ar2)"/>
+      <text x="548" y="140" font-size="18" font-weight="700" fill="#0f766e">tool results</text>
+      <!-- finish -->
+      <line x1="395" y1="340" x2="395" y2="410" stroke="#4f46e5" stroke-width="4" marker-end="url(#ar)"/>
+      <text x="410" y="382" font-size="19" font-weight="700" fill="#3730a3">no: plain answer, or step limit</text>
+      <rect x="260" y="412" width="270" height="76" rx="18" fill="#e0e7ff" stroke="#4f46e5" stroke-width="3"/>
+      <text x="395" y="459" text-anchor="middle" font-size="28" font-weight="800" fill="#3730a3">finish</text>
+      <line x1="530" y1="450" x2="640" y2="450" stroke="#4f46e5" stroke-width="4" marker-end="url(#ar)"/>
+      <rect x="642" y="417" width="170" height="66" rx="33" fill="#4f46e5"/><text x="727" y="459" text-anchor="middle" font-size="24" font-weight="700" fill="#fff">END</text>
+      <text x="727" y="510" text-anchor="middle" font-size="18" fill="#64748b">reply + trace to the API</text>
+      <!-- legend -->
+      <g transform="translate(960,40)">
+        <rect width="206" height="206" rx="14" fill="#f8fafc" stroke="#e2e8f0"/>
+        <text x="16" y="34" font-size="19" font-weight="800" fill="#0f172a">Legend</text>
+        <rect x="16" y="52" width="26" height="20" rx="5" fill="url(#g)"/><text x="52" y="69" font-size="17" fill="#334155">model node</text>
+        <rect x="16" y="86" width="26" height="20" rx="5" fill="#ccfbf1" stroke="#0d9488" stroke-width="2"/><text x="52" y="103" font-size="17" fill="#334155">tool node</text>
+        <polygon points="29,122 42,136 29,150 16,136" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/><text x="52" y="141" font-size="17" fill="#334155">router (edge)</text>
+        <line x1="16" y1="172" x2="42" y2="172" stroke="#0d9488" stroke-width="3" stroke-dasharray="6 4"/><text x="52" y="178" font-size="17" fill="#334155">loop back</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <h3>Graph state</h3>
+      <div class="kv"><code>conversation</code> messages and tool results so far</div>
+      <div class="kv"><code>pendingCalls</code> tools the model asked for</div>
+      <div class="kv"><code>modelCalls</code> counter for the step limit (5)</div>
+      <div class="kv"><code>reply</code> the final answer</div>
+      <div class="kv"><code>trace</code> one entry per node, returned by the API</div>
+    </div>
+    <div class="card">
+      <h3>What the API returns</h3>
+      <div class="kv"><code>reply</code> the answer shown in the chat</div>
+      <div class="kv"><code>steps</code> how many times the model was called</div>
+      <div class="kv"><code>trace</code> node by node: model asked for <code>search_plans</code> → 1 plan found → model wrote the answer</div>
+      <div class="kv">Trace holds names and counts only, never raw data.</div>
+    </div>
+  </div>
+</div>
+
+<div class="bottom">
+  <div class="card b">
+    <h3>Why LangGraph, and not blindly</h3>
+    <div class="row"><i>1</i><span>Same loop as before, now explicit<small>nodes and edges instead of a hand-written for-loop</small></span></div>
+    <div class="row"><i>2</i><span>Model stays behind our port<small>no LangChain model wrapper, Gemini adapter unchanged</small></span></div>
+    <div class="row"><i>3</i><span>Tests still use fakes<small>no network, no API quota in any test</small></span></div>
+  </div>
+  <div class="card b">
+    <h3>Safety built into the flow</h3>
+    <div class="row"><i>1</i><span>Read-only tools<small>an allow-list of fields reaches the model, no emails</small></span></div>
+    <div class="row"><i>2</i><span>Step budget of 5 model calls<small>then a polite "try a more specific question"</small></span></div>
+    <div class="row"><i>3</i><span>Tool failures stay generic<small>no stack traces or internals leak to the model</small></span></div>
+  </div>
+  <div class="card b">
+    <h3>Where it sits in the app</h3>
+    <div class="row"><i>1</i><span>POST /api/ai/assistant<small>ai.service.js builds the tools, runs the graph</small></span></div>
+    <div class="row"><i>2</i><span>Plans come from the same search the Explore page uses<small>hidden plans never appear</small></span></div>
+    <div class="row"><i>3</i><span>React page shows the reply<small>Assistant.jsx shows only the reply</small></span></div>
+  </div>
+</div>
+<footer><span>Solo Travel Companion · AI layer</span><span>@langchain/langgraph 1.x · Gemini REST · 426 backend tests</span></footer>
+</body></html>

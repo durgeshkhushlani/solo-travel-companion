@@ -24,4 +24,5 @@ These are our decisions, not rejected suggestions.
 | Date | Phase | Decision | Why |
 |---|---|---|---|
 | 2026-11-10 | 1 | Remove Redis; the Explore Feed queries Postgres directly | A cache adds a service and an invalidation rule; not needed at our size (YAGNI, Lecture 25). |
+| 2026-12-08 | 7 | Run the Travel Assistant loop as a LangGraph `StateGraph` (agent, tools, finish) | Makes the agent steps explicit and traceable. The model stays behind our `LlmClient` port (no LangChain model wrapper), the tools and the 5-call step limit are unchanged, and tests still use fakes, so no API quota is used. See `backend/src/ai/assistant/assistant.js`. |
 | 2026-11-10 | 1 | Drop Community Room, Featured Package and Moderation Flag | Extra models and screens that teach nothing the course grades. |

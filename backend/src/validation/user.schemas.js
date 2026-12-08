@@ -9,6 +9,7 @@ export const updateProfileSchema = z.object({
   photoUrl: z.string().url().max(500).optional(),
 });
 
+export const userSearchQuerySchema = z.object({ q: z.string().trim().min(2).max(60) });
 export const userIdParamSchema = z.object({ id: z.string().uuid() });
 export const targetBodySchema = z.object({ userId: z.string().uuid() });
 export const otherUserParamSchema = z.object({ userId: z.string().uuid() });

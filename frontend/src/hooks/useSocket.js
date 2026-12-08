@@ -10,6 +10,8 @@ export function useSocket() {
     const s = io(API_URL || undefined, {
       withCredentials: true,
       transports: API_URL ? undefined : ['polling'],
+      // Vercel does not rewrite "/socket.io/" (trailing slash) to the backend, so ask for "/socket.io".
+      addTrailingSlash: API_URL ? undefined : false,
     });
     setSocket(s);
     return () => s.disconnect();

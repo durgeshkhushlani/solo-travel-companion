@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STC Flow</title>
+<style>
+  :root{--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--ind:#4f46e5;--ind2:#7c3aed;--teal:#0d9488;--amb:#f59e0b;--navy:#0b1020}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#0b1020;overflow:hidden;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:var(--ink)}
+  #stage{width:1920px;height:1080px;position:absolute;left:0;top:0;transform-origin:0 0;background:#f4f6fb;overflow:hidden}
+  .hero{height:150px;background:radial-gradient(900px 300px at 85% -40%,rgba(124,58,237,.55),transparent 60%),radial-gradient(700px 260px at 10% 130%,rgba(13,148,136,.45),transparent 60%),var(--navy);
+    color:#fff;padding:0 64px;display:flex;align-items:center;justify-content:space-between;position:relative}
+  .hero h1{font-size:54px;font-weight:800;letter-spacing:-1px;line-height:1.05}
+  .hero h1 span{background:linear-gradient(90deg,#a5b4fc,#5eead4);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{font-size:24px;color:#cbd5e1;margin-top:8px;font-weight:400}
+  .live{font-size:22px;border:1.5px solid rgba(255,255,255,.35);border-radius:999px;padding:10px 24px;color:#e2e8f0;font-weight:600;white-space:nowrap}
+  .live i{display:inline-block;width:11px;height:11px;border-radius:50%;background:#34d399;margin-right:10px;box-shadow:0 0 0 4px rgba(52,211,153,.25)}
+
+  .wrap{padding:0 56px}
+  .track{position:relative;margin-top:-1px;display:grid;grid-template-columns:repeat(5,1fr);gap:34px;padding-top:30px}
+  .track::before{content:"";position:absolute;left:60px;right:60px;top:68px;height:4px;background:linear-gradient(90deg,var(--ind),var(--ind2),var(--teal));border-radius:2px}
+  .stage{position:relative;background:#fff;border-radius:18px;padding:0 0 10px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 12px 28px -12px rgba(15,23,42,.25);height:542px}
+  .stage:not(:last-child)::after{content:"";position:absolute;right:-27px;top:-2px;width:18px;height:18px;border-top:4px solid var(--ind2);border-right:4px solid var(--ind2);transform:rotate(45deg);z-index:2;background:transparent}
+  .badge{position:absolute;left:50%;top:-30px;transform:translateX(-50%);width:76px;height:76px;border-radius:50%;background:linear-gradient(135deg,var(--ind),var(--ind2));border:6px solid #f4f6fb;display:grid;place-items:center;z-index:3}
+  .badge svg{width:34px;height:34px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .stage h2{padding:56px 14px 2px;text-align:center;font-size:26px;font-weight:800;letter-spacing:-.3px}
+  .who{text-align:center;font-size:17px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--ind);margin-bottom:10px}
+  .who.h{color:var(--teal)}
+  ul.it{list-style:none;padding:0 18px}
+  ul.it li{position:relative;padding:9px 0 9px 30px;font-size:21px;font-weight:600;line-height:1.25;border-top:1px solid var(--line)}
+  ul.it li:first-child{border-top:none}
+  ul.it li::before{content:"";position:absolute;left:2px;top:15px;width:14px;height:14px;border-radius:50%;background:var(--ind);box-shadow:0 0 0 4px rgba(79,70,229,.15)}
+  ul.it li small{display:block;font-weight:400;font-size:18px;color:var(--mut);margin-top:2px;line-height:1.25}
+  ul.it li.ai::before{background:var(--amb);box-shadow:0 0 0 4px rgba(245,158,11,.22)}
+  ul.it li.red::before{background:#e11d48;box-shadow:0 0 0 4px rgba(225,29,72,.14)}
+  .tg{display:inline-block;font-size:14px;font-weight:800;letter-spacing:.6px;color:#b45309;background:#fef3c7;border-radius:5px;padding:1px 7px;margin-right:6px;vertical-align:2px}
+
+  .bottom{display:grid;grid-template-columns:1fr 0.95fr 1.15fr;gap:28px;margin-top:22px}
+  .card{background:#fff;border-radius:18px;padding:16px 22px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 12px 28px -12px rgba(15,23,42,.25);height:272px}
+  .card h3{font-size:24px;font-weight:800;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+  .card h3::before{content:"";width:6px;height:24px;border-radius:3px;background:linear-gradient(var(--ind),var(--ind2))}
+  .rules{display:grid;gap:10px}
+  .rule{display:flex;gap:12px;align-items:center;font-size:20px;font-weight:600;line-height:1.2}
+  .rule b{flex:none;width:32px;height:32px;border-radius:9px;background:#eef2ff;color:var(--ind);display:grid;place-items:center;font-size:18px}
+  .flow2{display:flex;align-items:center;gap:8px;margin:2px 0 12px}
+  .pill{font-size:21px;font-weight:800;padding:7px 18px;border-radius:999px;color:#fff}
+  .po{background:var(--teal)}.pf{background:var(--amb)}.pc{background:#475569}
+  .ar{font-size:20px;color:var(--mut);line-height:1.1;text-align:center}
+  .ar small{display:block;font-size:14px;font-weight:600}
+  .t{font-size:19px;line-height:1.3;color:#334155;margin-bottom:5px}
+  .t b{color:var(--ink)}
+  .layers{display:grid;gap:10px}
+  .ly{border-radius:10px;padding:13px 16px;font-size:20px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .ly small{font-size:16px;font-weight:500;opacity:.85}
+  .l1{background:#e0e7ff;color:#3730a3}.l2{background:linear-gradient(90deg,var(--ind),var(--ind2));color:#fff}.l3{background:#ccfbf1;color:#115e59}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  footer{position:absolute;left:56px;right:56px;bottom:14px;display:flex;justify-content:space-between;font-size:18px;color:var(--mut);font-weight:600}
+  footer .k{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--amb);margin-right:8px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="hero">
+    <div>
+      <h1>Solo Travel Companion <span>· end-to-end flow</span></h1>
+      <p>A Host posts a trip, travellers ask to join, accepted Companions become Friends and chat.</p>
+    </div>
+    <div class="live"><i></i>solo-travel-companion.vercel.app</div>
+  </div>
+
+  <div class="wrap">
+    <div class="track">
+      <div class="stage">
+        <div class="badge"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></div>
+        <h2>Sign up &amp; profile</h2><div class="who">Any traveller</div>
+        <ul class="it">
+          <li>Register or log in<small>JWT httpOnly cookie, CSRF token</small></li>
+          <li>Avatar, bio, travel style</li>
+          <li>Up to 5 Interests<small>fixed tags: trekking, food, beaches</small></li>
+          <li>Guests go to Log in, then back to the page they wanted</li>
+          <li class="red">Non-admins on /admin get a dedicated no-access page</li>
+        </ul>
+      </div>
+      <div class="stage">
+        <div class="badge"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></div>
+        <h2>Create a Travel Plan</h2><div class="who h">Host</div>
+        <ul class="it">
+          <li>Title, destination, dates, Max Companions, tags</li>
+          <li>Day-by-day Itinerary<small>add, edit, remove days</small></li>
+          <li class="ai"><span class="tg">AI</span>Itinerary Generator<small>Gemini returns JSON, one schema checks it, one retry</small></li>
+          <li>Plan goes live as OPEN, 0/3 joined</li>
+          <li>Hosted trips listed on Create page and Profile</li>
+        </ul>
+      </div>
+      <div class="stage">
+        <div class="badge"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></div>
+        <h2>Explore &amp; join</h2><div class="who">Traveller</div>
+        <ul class="it">
+          <li>Explore feed<small>search, tag and date filters, Open only; whole card opens the trip</small></li>
+          <li class="ai"><span class="tg">AI</span>Recommended for You<small>pgvector similarity, personal reason</small></li>
+          <li class="ai"><span class="tg">AI</span>Ask AI: Travel Assistant<small>LangGraph agent, tools search_plans and get_plan_summary; chat is remembered</small></li>
+          <li>Press Join, request is PENDING</li>
+        </ul>
+      </div>
+      <div class="stage">
+        <div class="badge"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></div>
+        <h2>Host decides</h2><div class="who h">Only the Host</div>
+        <ul class="it">
+          <li>Pending Join Requests<small><span class="tg">AI</span>Best Match suggestions</small></li>
+          <li class="red">Reject, after a confirmation</li>
+          <li>Accept, in one transaction<small>Companion added, Friendship created; a row lock stops two accepts taking the last spot</small></li>
+          <li>Limit reached, plan becomes FULL</li>
+        </ul>
+      </div>
+      <div class="stage">
+        <div class="badge"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></div>
+        <h2>Chat &amp; stay safe</h2><div class="who">Friends</div>
+        <ul class="it">
+          <li>Search people by name, add as Friend</li>
+          <li>Private Chat in real time<small>Socket.IO, timestamps, unread count</small></li>
+          <li>Leave, Remove Companion, Unfriend<small>each asks for confirmation</small></li>
+          <li class="red">Block: no requests, friend requests or messages</li>
+          <li>Start date reached, Auto-Close sets CLOSED</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <div class="card">
+        <h3>Five rules the product enforces</h3>
+        <div class="rules">
+          <div class="rule"><b>1</b>Companions never exceed Max Companions</div>
+          <div class="rule"><b>2</b>Only the Host accepts or rejects</div>
+          <div class="rule"><b>3</b>Start date reached means CLOSED</div>
+          <div class="rule"><b>4</b>A blocked user cannot request, befriend or message</div>
+          <div class="rule"><b>5</b>Accepting makes Host and Companion Friends</div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Plan status &amp; Admin</h3>
+        <div class="flow2"><span class="pill po">OPEN</span><span class="ar">&#8651;<small>limit</small></span><span class="pill pf">FULL</span><span class="ar">&rarr;<small>start</small></span><span class="pill pc">CLOSED</span></div>
+        <div class="t">Status is worked out when read, never stored. The Host is never a Companion.</div>
+        <div class="t"><b>Hide</b> a plan for everyone (reversible)</div>
+        <div class="t"><b>Delete permanently</b> (warned, irreversible)</div>
+        <div class="t"><b>Admin:</b> stats, deactivate users</div>
+      </div>
+      <div class="card">
+        <h3>How it is built</h3>
+        <div class="layers">
+          <div class="ly l1"><span>React + Vite</span><small>Vercel</small><span>Express API</span><small>Render</small><span>Socket.IO</span></div>
+          <div class="ly l2"><span>Services + domain rules</span><small>no Express, Prisma or Gemini inside</small></div>
+          <div class="row2">
+            <div class="ly l3"><span>PostgreSQL</span><small>pgvector, Prisma</small></div>
+            <div class="ly l3"><span>Gemini</span><small>LLM, embeddings</small></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer><span><i class="k"></i>AI = uses the Gemini API</span><span>426 unit, 74 integration and 166 frontend tests</span></footer>
+</div>
+<script>
+  function fit(){var s=Math.min(innerWidth/1920,innerHeight/1080),st=document.getElementById('stage');
+    st.style.transform='scale('+s+')';st.style.left=((innerWidth-1920*s)/2)+'px';st.style.top=((innerHeight-1080*s)/2)+'px';}
+  addEventListener('resize',fit);fit();
+</script>
+</body>
+</html>

@@ -13,7 +13,7 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-pgvector-4169E1?logo=postgresql&logoColor=white)
 ![Socket.IO](https://img.shields.io/badge/Socket.IO-realtime-010101?logo=socket.io)
 ![Gemini](https://img.shields.io/badge/AI-Gemini-8E75B2?logo=googlegemini&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-420%20unit%20%7C%2074%20integration%20%7C%20158%20frontend-brightgreen)
+![Tests](https://img.shields.io/badge/tests-426%20unit%20%7C%2074%20integration%20%7C%20166%20frontend-brightgreen)
 
 </div>
 
@@ -32,7 +32,8 @@ STC is a full-stack web app for solo travellers. A **Host** publishes a **Travel
 | 🤝 **Join Requests** | Host accepts or rejects; status turns OPEN → FULL automatically |
 | 💬 **Chat** | Real-time private chat with timestamps and an unread badge |
 | 👤 **Profiles** | Avatar, bio, travel style, interests, trips hosted and joined |
-| 🤖 **AI** | Itinerary generator, companion matching, Travel Assistant (Gemini) |
+| 🤖 **AI** | Itinerary generator, companion matching, Travel Assistant (a LangGraph agent over Gemini) |
+| 🔎 **People search** | Find travellers by name and send a Friend Request; search your own Friends |
 | 🛡️ **Admin** | Stats, deactivate users, **Hide** a plan (reversible) or **Delete permanently** |
 | 🚫 **Safety** | Block users, confirmation dialogs for every risky action, role-based access |
 
