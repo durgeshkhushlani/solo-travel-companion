@@ -16,15 +16,25 @@ Each rule is tested at two levels: the pure rule in `domain/` (no I/O), and the 
 
 **Rules tested: 5 of 5**, each at the domain, service and database level.
 
+## What stops you if a rule is untested
+
+| # | Rule | Test file:line | If untested, what stops you |
+|---|---|---|---|
+| 1 | Companion limit | `backend/tests/integration/joining.int.test.js:66` | A row lock on the Travel Plan (`backend/src/repositories/plan.repository.js:21`), so two accepts cannot both take the last spot. |
+| 2 | Host decides | `backend/tests/domain/plan.test.js:118` | `assertHost` in the service; the route also needs a Session. Nothing at the database level, so this one relies on the tests. |
+| 3 | Auto-Close | `backend/tests/integration/plans.int.test.js:188` | The job runs hourly, and a started plan refuses Join Requests in `backend/src/domain/plan.js:24`. Nothing else stops a wrong date check. |
+| 4 | Block | `backend/tests/domain/block.test.js:5` | Checked again in the request, friend and message services. A slip in one service would be caught by the other checks only for that action. |
+| 5 | Companions become Friends | `backend/tests/integration/joining.int.test.js:218` | A unique index on the pair of Friends in the migration. |
+
 ## Suite size
 
 Counts come from the last full run (see `test_report.md` for the run log, which stays local):
 
 | Suite | Command | Tests |
 |---|---|---|
-| Backend unit (no database, no network) | `npm test` in `backend/` | 403 in 28 files |
-| Backend integration (real Postgres with pgvector, supertest, real sockets) | `npm run test:integration` in `backend/` | 72 in 6 files |
-| Frontend (Vitest + Testing Library) | `npm test` in `frontend/` | 127 |
+| Backend unit (no database, no network) | `npm test` in `backend/` | 420 |
+| Backend integration (real Postgres with pgvector, supertest, real sockets) | `npm run test:integration` in `backend/` | 74 |
+| Frontend (Vitest + Testing Library) | `npm test` in `frontend/` | 158 |
 
 CI (`.github/workflows/ci.yml`) runs lint, format check, unit and integration tests, and the frontend tests and build on every push.
 
